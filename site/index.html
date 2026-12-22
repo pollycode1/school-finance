@@ -604,6 +604,7 @@ table.st.rp td.link{background:#eef5ee;padding:0 6px;text-align:right}
           <button class="btn primary" id="scGo" disabled>🔍 วิเคราะห์รูป</button>
           <span id="scGoHint" style="color:var(--muted);font-size:18px"></span>
         </div>
+        <div id="scPrivacy" style="color:#8a5a00;font-size:17px;margin-top:6px"></div>
         <div class="sc-busy" id="scBusy" hidden><i></i><span>กำลังอ่านลายมือ… (ประมาณ 10–60 วินาที)</span></div>
         <div class="msg" id="scMsg"></div>
         <details id="scKeyBox" style="margin-top:12px">
@@ -24681,20 +24682,29 @@ const lsSet1 = (k, v) => { try { if (v) localStorage.setItem(k, v); else localSt
 const aiProv = () => lsGet1(AI_PROV) === "claude" ? "claude" : "gemini";
 function provModels(p = aiProv()) {
   if (p === "claude") return PROV.claude.models;
-  try { const l = JSON.parse(lsGet1("schoolFinance.geminiModels")); if (Array.isArray(l) && l.length) return l; } catch (e) {}
+  try { const c = JSON.parse(lsGet1("schoolFinance.geminiModels")); if (c && c.k === keyTag(aiKey("gemini")) && Array.isArray(c.list) && c.list.length) return c.list; } catch (e) {}
   return GEMINI_DEFAULT;
 }
 const SC = { typeId: null, fy: null, mi: null, acct: null, imgs: [], rows: [], note: "" };
 const SC_MAX_IMG = 6, SC_EDGE = 1800;
 const aiKey = (p = aiProv()) => lsGet1(PROV[p].keyLS);
+const keyTag = k => k ? k.length + ":" + k.slice(-6) : "";   // ผูกรายการรุ่นกับคีย์ (ไม่เก็บคีย์ซ้ำ)
+/* fetch ที่มีเวลาหมด: ไม่ให้ค้างตลอดไปถ้าเครือข่ายเงียบ */
+async function fetchT(url, opt, ms) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try { return await fetch(url, Object.assign({}, opt, { signal: ac.signal })); }
+  catch (e) { if (e.name === "AbortError") throw new Error("AI ตอบช้าเกินไป (หมดเวลา) ลองกดใหม่อีกครั้ง"); throw new Error("เชื่อมต่อ AI ไม่ได้ ตรวจสอบอินเทอร์เน็ต"); }
+  finally { clearTimeout(t); }
+}
 const aiModel = (p = aiProv()) => { const m = lsGet1(PROV[p].modelLS), l = provModels(p); return l.some(x => x[0] === m) ? m : l[0][0]; };
-function scRenderProv() {
+function scRenderProv(keepKey) {
   const p = aiProv(), c = PROV[p];
   $("scProv").value = p;
   const ms = $("scModel"); ms.innerHTML = "";
   provModels(p).forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; ms.appendChild(o); });
   ms.value = aiModel(p);
-  $("scKey").value = aiKey(p); $("scKey").placeholder = c.ph;
+  if (!keepKey) $("scKey").value = aiKey(p);
+  $("scKey").placeholder = c.ph;
   $("scKeyLabel").textContent = "คีย์ " + c.name;
   $("scProvHint").innerHTML = c.hint;   // ข้อความคงที่ในโปรแกรม
 }
@@ -24733,6 +24743,7 @@ function scSteps() {
   const st = SC.rows.length ? 3 : SC.imgs.length ? 2 : 1;
   [...$("scSteps").children].forEach((s, i) => { s.className = i < st ? "done" : i === st ? "on" : ""; });
   $("scGo").disabled = !SC.imgs.length || SC.busy;
+  $("scPrivacy").textContent = aiProv() === "gemini" ? "⚠ รูปจะถูกส่งให้ Google Gemini (แบบฟรี) อ่าน และ Google อาจนำไปใช้ปรับปรุงบริการ ไม่ควรถ่ายข้อมูลที่เป็นความลับ เช่น เลขบัญชีเต็ม หรือข้อมูลส่วนตัวของนักเรียน" : "รูปจะถูกส่งให้ Anthropic (Claude) อ่านผ่านอินเทอร์เน็ต";
   $("scGoHint").textContent = !SC.imgs.length ? "ถ่ายหรือเลือกรูปก่อน" : !aiKey() ? "ต้องใส่คีย์ " + PROV[aiProv()].name + " ก่อน (กด ⚙️ ตั้งค่า AI ด้านล่าง)" : SC.imgs.length + " รูป • ใช้ " + (($("scModel").selectedOptions[0] || {}).textContent || "").split(" — ")[0];
 }
 $("scType").addEventListener("change", e => { SC.typeId = e.target.value; SC.acct = defAcct(SC.typeId); $("scAcct").value = SC.acct; scBookInfo(); scMarkDup(); scRenderRows(); });
@@ -24801,7 +24812,7 @@ $("scKeySave").addEventListener("click", () => {
   const p = aiProv(), k = $("scKey").value.trim();
   if (p === "claude" && !/^sk-ant-/.test(k)) { scMsg("scKeyMsg", "คีย์ Claude ต้องขึ้นต้นด้วย sk-ant-", true); return; }
   if (p === "gemini" && (k.length < 20 || /\s/.test(k))) { scMsg("scKeyMsg", "คีย์ไม่ถูกต้อง คัดลอกมาให้ครบทั้งคีย์", true); return; }
-  lsSet1(PROV[p].keyLS, k);
+  lsSet1(PROV[p].keyLS, k); scRenderProv(true);
   scMsg("scKeyMsg", "บันทึกคีย์ในเครื่องนี้แล้ว ✓ (กดทดสอบเพื่อเช็คว่าใช้ได้)"); scSteps();
 });
 $("scKeyDel").addEventListener("click", () => { lsSet1(PROV[aiProv()].keyLS, ""); $("scKey").value = ""; scMsg("scKeyMsg", "ลบคีย์ออกจากเครื่องนี้แล้ว"); scSteps(); });
@@ -24812,21 +24823,22 @@ $("scKeyTest").addEventListener("click", async () => {
   scMsg("scKeyMsg", "กำลังทดสอบ…");
   try {
     if (p === "claude") {
-      const r = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: aiHeaders(k) });
+      const r = await fetchT("https://api.anthropic.com/v1/models?limit=1", { headers: aiHeaders(k) }, 20000);
       if (r.ok) scMsg("scKeyMsg", "คีย์ใช้งานได้ ✓"); else scMsg("scKeyMsg", await aiErrText(r), true);
       return;
     }
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": k } });
+    const r = await fetchT("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": k } }, 20000);
+    if (k !== ($("scKey").value.trim() || aiKey())) return;   // ผู้ใช้เปลี่ยนคีย์ระหว่างทดสอบ
     if (!r.ok) { scMsg("scKeyMsg", await gemErrText(r), true); return; }
     const j = await r.json();
-    const found = (j.models || []).filter(m => /^models\/gemini-[\d.]+-flash(-lite)?(-preview)?$/.test(m.name) && (m.supportedGenerationMethods || []).includes("generateContent"))
+    const found = (j.models || []).filter(m => /^models\/gemini-[\d.]+-flash(-lite)?(-preview)?(-[\d-]+)?$/.test(m.name) && (m.supportedGenerationMethods || []).includes("generateContent"))
       .map(m => [m.name.slice(7), m.displayName || m.name.slice(7)]);
     const ver = id => parseFloat((/gemini-([\d.]+)/.exec(id) || [0, 0])[1]);
     found.sort((x, y) => (/lite/.test(x[0]) - /lite/.test(y[0])) || (/preview/.test(x[0]) - /preview/.test(y[0])) || ver(y[0]) - ver(x[0]));
-    if (found.length) { found.forEach(f => { if (/lite/.test(f[0])) f[1] += " — ใช้ได้หลายครั้งกว่า แม่นน้อยกว่า"; }); lsSet1("schoolFinance.geminiModels", JSON.stringify(found)); }
-    scRenderProv();
+    if (found.length) { found.forEach(f => { if (/lite/.test(f[0])) f[1] += " — ใช้ได้หลายครั้งกว่า แม่นน้อยกว่า"; }); lsSet1("schoolFinance.geminiModels", JSON.stringify({ k: keyTag(k), list: found })); }
+    if (k === aiKey("gemini")) scRenderProv(true);
     scMsg("scKeyMsg", "คีย์ใช้งานได้ ✓" + (found.length ? " พบรุ่นที่ใช้ได้ " + found.length + " รุ่น" : ""));
-  } catch (e) { scMsg("scKeyMsg", "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต", true); }
+  } catch (e) { scMsg("scKeyMsg", e.message, true); }
   scSteps();
 });
 
@@ -24890,7 +24902,7 @@ async function aiExtract() {
 async function gemErrText(r) {
   let m = "", reason = ""; try { const j = await r.json(); m = (j.error && j.error.message) || ""; reason = JSON.stringify((j.error && j.error.details) || ""); } catch (e) {}
   if (/API_KEY_INVALID|API key not valid/i.test(reason + m)) return "คีย์ไม่ถูกต้อง ตรวจสอบว่าคัดลอกมาครบ";
-  if (r.status === 429) return "โควตาฟรีของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.) ลองเลือกรุ่นอื่น หรือรอพรุ่งนี้";
+  if (r.status === 429) return /per ?day|PerDay|daily/i.test(m + reason) ? "โควตาฟรีของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.) ลองเลือกรุ่นอื่น หรือรอพรุ่งนี้" : "ส่งถี่เกินไป (จำกัดต่อนาที) รอประมาณ 1 นาทีแล้วกดใหม่";
   if (r.status === 403) return "คีย์นี้ใช้ Gemini API ไม่ได้ (" + m + ")";
   if (/location|region|country/i.test(m)) return "Gemini ฟรียังไม่เปิดให้ใช้ในพื้นที่นี้";
   if (r.status >= 500) return "Gemini ไม่ว่างชั่วคราว ลองใหม่อีกครั้ง";
@@ -24906,12 +24918,9 @@ async function geminiExtract() {
     const model = order[i];
     const gen = { responseMimeType: "application/json" };
     if (useSchema) gen.responseJsonSchema = SC_SCHEMA;
-    let r;
-    try {
-      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+    const r = await fetchT("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
         method: "POST", headers: { "x-goog-api-key": k, "content-type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: gen }) });
-    } catch (e) { throw new Error("เชื่อมต่อ AI ไม่ได้ ตรวจสอบอินเทอร์เน็ต"); }
+        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: gen }) }, 120000);
     if (!r.ok) {
       const st = r.status, txt = await gemErrText(r.clone());
       let raw = ""; try { raw = JSON.stringify(await r.json()); } catch (e) {}
@@ -24938,9 +24947,7 @@ async function claudeExtract() {
   const h = aiHeaders(k);
   if (!/haiku/.test(model)) { body.fallbacks = "default"; h["anthropic-beta"] = "server-side-fallback-2026-07-01"; }
   for (let attempt = 0; attempt < 2; attempt++) {
-    let r;
-    try { r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: h, body: JSON.stringify(body) }); }
-    catch (e) { throw new Error("เชื่อมต่อ AI ไม่ได้ ตรวจสอบอินเทอร์เน็ต"); }
+    const r = await fetchT("https://api.anthropic.com/v1/messages", { method: "POST", headers: h, body: JSON.stringify(body) }, 180000);
     if (!r.ok) throw new Error(await aiErrText(r));
     const j = await r.json();
     if (j.stop_reason === "schema_enforcement_failed") continue;            // ลองใหม่อีกครั้ง
@@ -25066,6 +25073,10 @@ $("scAddRow").addEventListener("click", () => {
 $("scGo").addEventListener("click", async () => {
   if (SC.busy) return;
   if (SC.rows.length && !confirmReplace()) return;
+  if (aiProv() === "gemini" && !lsGet1("schoolFinance.geminiOk")) {
+    if (!window.confirm("Gemini แบบฟรี: Google อาจนำรูปและข้อความที่ส่งไปใช้ปรับปรุงบริการของ Google\nยืนยันส่งรูปให้ Gemini อ่านหรือไม่? (ถามครั้งเดียวในเครื่องนี้)")) return;
+    lsSet1("schoolFinance.geminiOk", "1");
+  }
   SC.busy = true; $("scBusy").hidden = false; scMsg("scMsg", ""); scMsg("scSaveMsg", ""); scSteps();
   try {
     SC.usedModel = null; const res = await aiExtract();
