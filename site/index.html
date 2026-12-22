@@ -24805,14 +24805,19 @@ function scZoom(src) {
 }
 /* กล้องในหน้าโปรแกรม: กดแล้วเปิดกล้องทันที (คอม/มือถือ) ถ่ายต่อกันได้หลายรูป; ถ้าเปิดกล้องไม่ได้ใช้กล้องของเครื่องแทน */
 async function scOpenCamera() {
-  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $("scCam").click(); return; }
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+    scMsg("scMsg", window.isSecureContext === false ? "เปิดกล้องไม่ได้ เพราะหน้านี้ไม่ได้เปิดผ่าน https ให้เปิดจาก https://pollycode1.github.io/school-finance/ แทน หรือใช้ปุ่มเลือกรูปจากเครื่อง" : "เบราว์เซอร์นี้เปิดกล้องไม่ได้ ลองใช้ Chrome หรือ Edge หรือใช้ปุ่มเลือกรูปจากเครื่อง", true);
+    return;
+  }
   let stream, facing = "environment";
   const getStream = f => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: f }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
   try { stream = await getStream(facing); }
   catch (e) {
-    if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) scMsg("scMsg", "ไม่ได้รับอนุญาตให้ใช้กล้อง กดรูปกล้อง/แม่กุญแจที่แถบที่อยู่เว็บเพื่ออนุญาต หรือใช้ปุ่มเลือกรูปจากเครื่อง", true);
-    else if (e && e.name === "NotFoundError") scMsg("scMsg", "ไม่พบกล้องในเครื่องนี้ ใช้ปุ่มเลือกรูปจากเครื่องแทน", true);
-    else $("scCam").click();
+    const n = (e && e.name) || "";
+    scMsg("scMsg", n === "NotAllowedError" || n === "SecurityError" ? "ไม่ได้รับอนุญาตให้ใช้กล้อง: กดไอคอนกล้องหรือแม่กุญแจที่แถบที่อยู่เว็บ เลือก \"อนุญาต\" แล้วกดถ่ายรูปอีกครั้ง (ถ้าเปิดโปรแกรมในหน้าตัวอย่างไฟล์ของแอปอื่น ให้เปิดในเบราว์เซอร์แทน)"
+      : n === "NotFoundError" || n === "OverconstrainedError" ? "ไม่พบกล้องในเครื่องนี้ ต่อกล้องเว็บแคม หรือใช้ปุ่มเลือกรูปจากเครื่องแทน"
+      : n === "NotReadableError" ? "กล้องถูกโปรแกรมอื่นใช้อยู่ (เช่น Zoom, Teams, LINE) ปิดโปรแกรมนั้นแล้วกดถ่ายรูปอีกครั้ง"
+      : "เปิดกล้องไม่ได้ (" + n + ") ใช้ปุ่มเลือกรูปจากเครื่องแทน", true);
     return;
   }
   const wrap = document.createElement("div"); wrap.className = "sc-cam";
