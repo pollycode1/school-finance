@@ -607,28 +607,25 @@ table.st.rp td.link{background:#eef5ee;padding:0 6px;text-align:right}
         <div class="sc-busy" id="scBusy" hidden><i></i><span>กำลังอ่านลายมือ… (ประมาณ 10–60 วินาที)</span></div>
         <div class="msg" id="scMsg"></div>
         <details id="scKeyBox" style="margin-top:12px">
-          <summary style="cursor:pointer;font-weight:700">⚙️ ตั้งค่า AI (คีย์ Claude API)</summary>
+          <summary style="cursor:pointer;font-weight:700">⚙️ ตั้งค่า AI (ผู้ให้บริการ / คีย์)</summary>
           <div style="margin-top:8px">
+            <div class="row">
+              <div class="field" style="max-width:420px"><label for="scProv">ผู้ให้บริการ AI</label>
+                <select id="scProv">
+                  <option value="gemini">Google Gemini — ใช้ฟรี (แนะนำ)</option>
+                  <option value="claude">Claude — เสียเงิน (ประมาณ 1–2 บาท/รูป)</option>
+                </select></div>
+              <div class="field" style="max-width:420px"><label for="scModel">รุ่น AI</label><select id="scModel"></select></div>
+            </div>
+            <label style="font-weight:700;font-size:19px" for="scKey" id="scKeyLabel">คีย์</label>
             <div class="sc-key">
-              <input type="password" id="scKey" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+              <input type="password" id="scKey" autocomplete="off" spellcheck="false">
               <button class="btn" id="scKeyShow" title="แสดง/ซ่อนคีย์">👁</button>
               <button class="btn primary" id="scKeySave">บันทึกคีย์</button>
               <button class="btn" id="scKeyTest">ทดสอบ</button>
               <button class="btn danger" id="scKeyDel">ลบคีย์</button>
             </div>
-            <div class="row" style="margin-top:8px">
-              <div class="field" style="max-width:420px"><label for="scModel">รุ่น AI</label>
-                <select id="scModel">
-                  <option value="claude-opus-5-6">Claude Opus 5.6 — อ่านลายมือแม่นที่สุด (แนะนำ)</option>
-                  <option value="claude-sonnet-5-6">Claude Sonnet 5.6 — ราคาประมาณครึ่งหนึ่ง</option>
-                  <option value="claude-haiku-5-5">Claude Haiku 5.5 — ถูกที่สุด แม่นน้อยกว่า</option>
-                </select></div>
-            </div>
-            <div class="hint" style="color:var(--muted);font-size:17px;line-height:1.35">
-              • สมัครและสร้างคีย์ได้ที่ <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (เมนู API Keys) แล้วเติมเครดิต<br>
-              • ค่าใช้จ่ายประมาณ 1–2 บาทต่อรูป (Opus) คิดกับบัญชีของคีย์นี้<br>
-              • คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ถูกบันทึกลงฐานข้อมูลหรือไฟล์สำรอง ใช้เครื่องอื่นต้องใส่คีย์อีกครั้ง<br>
-              • รูปจะถูกส่งไปให้ Anthropic (ผู้ให้บริการ Claude) อ่านผ่านอินเทอร์เน็ต ไม่ถูกเก็บไว้ในโปรแกรมนี้</div>
+            <div class="hint" id="scProvHint" style="color:var(--muted);font-size:17px;line-height:1.4;margin-top:8px"></div>
             <div class="msg" id="scKeyMsg"></div>
           </div>
         </details>
@@ -24661,14 +24658,46 @@ window.addEventListener("resize", () => { if (!$("view-home").hidden) { clearTim
 })();
 
 /* ================================================================
-   📷 ถ่ายรูปลงบัญชี: เลือกเล่ม → ถ่าย/เลือกรูป → Claude อ่านลายมือ → ตรวจแก้ → บันทึก
+   📷 ถ่ายรูปลงบัญชี: เลือกเล่ม → ถ่าย/เลือกรูป → AI (Gemini ฟรี หรือ Claude) อ่านลายมือ → ตรวจแก้ → บันทึก
    คีย์ API เก็บใน localStorage ของเครื่องนี้เท่านั้น (ไม่อยู่ใน S จึงไม่ขึ้นฐานข้อมูล/ไฟล์สำรอง)
    ================================================================ */
-const AI_KEY = "schoolFinance.aiKey", AI_MODEL = "schoolFinance.aiModel";
+const AI_PROV = "schoolFinance.aiProvider";
+const GEMINI_DEFAULT = [["gemini-3.8-flash", "Gemini 3.8 Flash — อ่านแม่นกว่า"], ["gemini-3.6-flash", "Gemini 3.6 Flash"], ["gemini-3-flash-preview", "Gemini 3 Flash (preview)"]];
+const PROV = {
+  gemini: { keyLS: "schoolFinance.geminiKey", modelLS: "schoolFinance.geminiModel", name: "Google Gemini", ph: "AIza...",
+    hint: "• <b>ขอคีย์ฟรี:</b> เปิด <a href=\"https://aistudio.google.com/apikey\" target=\"_blank\" rel=\"noopener\">aistudio.google.com/apikey</a> → ลงชื่อเข้าใช้ด้วยบัญชี Google → กด <b>Create API key</b> → คัดลอกคีย์ (มักขึ้นต้นด้วย AIza) มาวางในช่องด้านบน แล้วกดบันทึก ไม่ต้องผูกบัตรเครดิต<br>" +
+      "• ใช้ฟรีแต่จำกัดจำนวนครั้งต่อวัน (รุ่น Flash ประมาณ 20 ครั้ง/วัน) ถ้าโควตารุ่นหนึ่งหมด โปรแกรมจะลองรุ่นถัดไปให้เอง โควตารีเซ็ตทุกวันประมาณ 15:00 น. เวลาไทย<br>" +
+      "• รุ่นฟรี Google อาจนำรูปและข้อความที่ส่งไปใช้ปรับปรุงบริการของ Google<br>" +
+      "• คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ถูกบันทึกลงฐานข้อมูลหรือไฟล์สำรอง ใช้เครื่องอื่นต้องใส่คีย์อีกครั้ง" },
+  claude: { keyLS: "schoolFinance.aiKey", modelLS: "schoolFinance.aiModel", name: "Claude", ph: "sk-ant-...",
+    models: [["claude-opus-5-6", "Claude Opus 5.6 — อ่านลายมือแม่นที่สุด"], ["claude-sonnet-5-6", "Claude Sonnet 5.6 — ราคาประมาณครึ่งหนึ่ง"], ["claude-haiku-5-5", "Claude Haiku 5.5 — ถูกที่สุด"]],
+    hint: "• สร้างคีย์ได้ที่ <a href=\"https://console.anthropic.com/settings/keys\" target=\"_blank\" rel=\"noopener\">console.anthropic.com</a> (เมนู API Keys) แล้วเติมเครดิต<br>" +
+      "• ค่าใช้จ่ายประมาณ 1–2 บาทต่อรูป (Opus) คิดกับบัญชีของคีย์นี้<br>" +
+      "• รูปจะถูกส่งไปให้ Anthropic อ่านผ่านอินเทอร์เน็ต<br>" +
+      "• คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ถูกบันทึกลงฐานข้อมูลหรือไฟล์สำรอง" }
+};
+const lsGet1 = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+const lsSet1 = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };
+const aiProv = () => lsGet1(AI_PROV) === "claude" ? "claude" : "gemini";
+function provModels(p = aiProv()) {
+  if (p === "claude") return PROV.claude.models;
+  try { const l = JSON.parse(lsGet1("schoolFinance.geminiModels")); if (Array.isArray(l) && l.length) return l; } catch (e) {}
+  return GEMINI_DEFAULT;
+}
 const SC = { typeId: null, fy: null, mi: null, acct: null, imgs: [], rows: [], note: "" };
 const SC_MAX_IMG = 6, SC_EDGE = 1800;
-const aiKey = () => { try { return localStorage.getItem(AI_KEY) || ""; } catch (e) { return ""; } };
-const aiModel = () => { try { return localStorage.getItem(AI_MODEL) || "claude-opus-5-6"; } catch (e) { return "claude-opus-5-6"; } };
+const aiKey = (p = aiProv()) => lsGet1(PROV[p].keyLS);
+const aiModel = (p = aiProv()) => { const m = lsGet1(PROV[p].modelLS), l = provModels(p); return l.some(x => x[0] === m) ? m : l[0][0]; };
+function scRenderProv() {
+  const p = aiProv(), c = PROV[p];
+  $("scProv").value = p;
+  const ms = $("scModel"); ms.innerHTML = "";
+  provModels(p).forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; ms.appendChild(o); });
+  ms.value = aiModel(p);
+  $("scKey").value = aiKey(p); $("scKey").placeholder = c.ph;
+  $("scKeyLabel").textContent = "คีย์ " + c.name;
+  $("scProvHint").innerHTML = c.hint;   // ข้อความคงที่ในโปรแกรม
+}
 function scMsg(id, text, err) { const el = $(id); el.textContent = text; el.classList.toggle("err", !!err); el.classList.toggle("show", !!text); }
 function scBookName(t) { return t ? (t.registerName || t.type || t.title || "") : ""; }
 
@@ -24691,7 +24720,7 @@ function renderScan() {
   for (let mi = 0; mi < 12; mi++) { const o = document.createElement("option"); o.value = mi; o.textContent = TH_MONTHS[calMonth(mi) - 1] + " " + beYear(SC.fy, mi); ms.appendChild(o); }
   ms.value = SC.mi;
   $("scAcct").value = SC.acct;
-  $("scKey").value = aiKey(); $("scModel").value = aiModel();
+  scRenderProv();
   if (!aiKey()) $("scKeyBox").open = true;
   scBookInfo(); scRenderThumbs(); scRenderRows(); scSteps();
 }
@@ -24704,7 +24733,7 @@ function scSteps() {
   const st = SC.rows.length ? 3 : SC.imgs.length ? 2 : 1;
   [...$("scSteps").children].forEach((s, i) => { s.className = i < st ? "done" : i === st ? "on" : ""; });
   $("scGo").disabled = !SC.imgs.length || SC.busy;
-  $("scGoHint").textContent = !SC.imgs.length ? "ถ่ายหรือเลือกรูปก่อน" : !aiKey() ? "ต้องใส่คีย์ Claude API ก่อน (ด้านล่าง)" : SC.imgs.length + " รูป • ใช้ " + $("scModel").selectedOptions[0].textContent.split(" — ")[0];
+  $("scGoHint").textContent = !SC.imgs.length ? "ถ่ายหรือเลือกรูปก่อน" : !aiKey() ? "ต้องใส่คีย์ " + PROV[aiProv()].name + " ก่อน (กด ⚙️ ตั้งค่า AI ด้านล่าง)" : SC.imgs.length + " รูป • ใช้ " + (($("scModel").selectedOptions[0] || {}).textContent || "").split(" — ")[0];
 }
 $("scType").addEventListener("change", e => { SC.typeId = e.target.value; SC.acct = defAcct(SC.typeId); $("scAcct").value = SC.acct; scBookInfo(); scMarkDup(); scRenderRows(); });
 $("scFy").addEventListener("change", e => { const v = Number(e.target.value); if (v > 2500 && v < 2700) { SC.fy = v; renderScan(); } });
@@ -24767,22 +24796,38 @@ document.addEventListener("paste", e => {
 
 /* ---- คีย์ / รุ่น ---- */
 $("scKeyShow").addEventListener("click", () => { const i = $("scKey"); i.type = i.type === "password" ? "text" : "password"; });
+$("scProv").addEventListener("change", e => { lsSet1(AI_PROV, e.target.value); scMsg("scKeyMsg", ""); scRenderProv(); scSteps(); });
 $("scKeySave").addEventListener("click", () => {
-  const k = $("scKey").value.trim();
-  if (!/^sk-ant-/.test(k)) { scMsg("scKeyMsg", "คีย์ต้องขึ้นต้นด้วย sk-ant-", true); return; }
-  try { localStorage.setItem(AI_KEY, k); } catch (e) {}
-  scMsg("scKeyMsg", "บันทึกคีย์ในเครื่องนี้แล้ว ✓"); scSteps();
+  const p = aiProv(), k = $("scKey").value.trim();
+  if (p === "claude" && !/^sk-ant-/.test(k)) { scMsg("scKeyMsg", "คีย์ Claude ต้องขึ้นต้นด้วย sk-ant-", true); return; }
+  if (p === "gemini" && (k.length < 20 || /\s/.test(k))) { scMsg("scKeyMsg", "คีย์ไม่ถูกต้อง คัดลอกมาให้ครบทั้งคีย์", true); return; }
+  lsSet1(PROV[p].keyLS, k);
+  scMsg("scKeyMsg", "บันทึกคีย์ในเครื่องนี้แล้ว ✓ (กดทดสอบเพื่อเช็คว่าใช้ได้)"); scSteps();
 });
-$("scKeyDel").addEventListener("click", () => { try { localStorage.removeItem(AI_KEY); } catch (e) {} $("scKey").value = ""; scMsg("scKeyMsg", "ลบคีย์ออกจากเครื่องนี้แล้ว"); scSteps(); });
-$("scModel").addEventListener("change", e => { try { localStorage.setItem(AI_MODEL, e.target.value); } catch (x) {} scSteps(); });
+$("scKeyDel").addEventListener("click", () => { lsSet1(PROV[aiProv()].keyLS, ""); $("scKey").value = ""; scMsg("scKeyMsg", "ลบคีย์ออกจากเครื่องนี้แล้ว"); scSteps(); });
+$("scModel").addEventListener("change", e => { lsSet1(PROV[aiProv()].modelLS, e.target.value); scSteps(); });
 $("scKeyTest").addEventListener("click", async () => {
-  const k = $("scKey").value.trim() || aiKey();
+  const p = aiProv(), k = $("scKey").value.trim() || aiKey();
   if (!k) { scMsg("scKeyMsg", "ใส่คีย์ก่อน", true); return; }
   scMsg("scKeyMsg", "กำลังทดสอบ…");
   try {
-    const r = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: aiHeaders(k) });
-    if (r.ok) scMsg("scKeyMsg", "คีย์ใช้งานได้ ✓"); else scMsg("scKeyMsg", await aiErrText(r), true);
+    if (p === "claude") {
+      const r = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: aiHeaders(k) });
+      if (r.ok) scMsg("scKeyMsg", "คีย์ใช้งานได้ ✓"); else scMsg("scKeyMsg", await aiErrText(r), true);
+      return;
+    }
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": k } });
+    if (!r.ok) { scMsg("scKeyMsg", await gemErrText(r), true); return; }
+    const j = await r.json();
+    const found = (j.models || []).filter(m => /^models\/gemini-[\d.]+-flash(-lite)?(-preview)?$/.test(m.name) && (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map(m => [m.name.slice(7), m.displayName || m.name.slice(7)]);
+    const ver = id => parseFloat((/gemini-([\d.]+)/.exec(id) || [0, 0])[1]);
+    found.sort((x, y) => (/lite/.test(x[0]) - /lite/.test(y[0])) || (/preview/.test(x[0]) - /preview/.test(y[0])) || ver(y[0]) - ver(x[0]));
+    if (found.length) { found.forEach(f => { if (/lite/.test(f[0])) f[1] += " — ใช้ได้หลายครั้งกว่า แม่นน้อยกว่า"; }); lsSet1("schoolFinance.geminiModels", JSON.stringify(found)); }
+    scRenderProv();
+    scMsg("scKeyMsg", "คีย์ใช้งานได้ ✓" + (found.length ? " พบรุ่นที่ใช้ได้ " + found.length + " รุ่น" : ""));
   } catch (e) { scMsg("scKeyMsg", "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต", true); }
+  scSteps();
 });
 
 /* ---- เรียก Claude ---- */
@@ -24832,12 +24877,61 @@ function scPrompt() {
     "- issue: ถ้าไม่มั่นใจ ให้บอกสั้น ๆ เป็นภาษาไทยว่าตรงไหน (เช่น \"ตัวเลขหลักร้อยไม่ชัด อาจเป็น 350 หรือ 850\") ถ้าไม่มีปัญหาให้เป็น \"\"",
     "ไม่ต้องใส่แถวยอดยกมา แถวรวม/ยอดคงเหลือ หัวตาราง หรือลายเซ็น ถ้ามีให้สรุปสั้น ๆ ใน page_note",
     "page_note: ข้อสังเกตสั้น ๆ ภาษาไทยเกี่ยวกับรูป เช่น ยอดรวมที่เขียนในรูป (เพื่อให้ผู้ใช้เทียบ) รูปไม่ชัด หรือ \"\" ถ้าไม่มี",
-    "ถ้ารูปไม่ใช่รายการเงิน ให้ entries เป็น [] และอธิบายใน page_note"
+    "ถ้ารูปไม่ใช่รายการเงิน ให้ entries เป็น [] และอธิบายใน page_note",
+    "",
+    "รูปแบบ JSON: {\"entries\":[{\"day\":5,\"month\":12,\"year_be\":2569,\"doc\":\"\",\"desc\":\"...\",\"receive\":1500,\"pay\":null,\"account\":\"bank\",\"note\":\"\",\"confidence\":\"high\",\"issue\":\"\"}],\"page_note\":\"\"}"
   ].join("\n");
 }
 async function aiExtract() {
-  const k = aiKey(), model = aiModel();
-  if (!k) throw new Error("ยังไม่ได้ใส่คีย์ Claude API (กด ⚙️ ตั้งค่า AI ด้านล่าง)");
+  if (!aiKey()) throw new Error("ยังไม่ได้ใส่คีย์ " + PROV[aiProv()].name + " (กด ⚙️ ตั้งค่า AI ด้านล่าง)");
+  return aiProv() === "gemini" ? geminiExtract() : claudeExtract();
+}
+/* ---- Google Gemini (ใช้ฟรีได้) ---- */
+async function gemErrText(r) {
+  let m = "", reason = ""; try { const j = await r.json(); m = (j.error && j.error.message) || ""; reason = JSON.stringify((j.error && j.error.details) || ""); } catch (e) {}
+  if (/API_KEY_INVALID|API key not valid/i.test(reason + m)) return "คีย์ไม่ถูกต้อง ตรวจสอบว่าคัดลอกมาครบ";
+  if (r.status === 429) return "โควตาฟรีของวันนี้หมดแล้ว (รีเซ็ตประมาณ 15:00 น.) ลองเลือกรุ่นอื่น หรือรอพรุ่งนี้";
+  if (r.status === 403) return "คีย์นี้ใช้ Gemini API ไม่ได้ (" + m + ")";
+  if (/location|region|country/i.test(m)) return "Gemini ฟรียังไม่เปิดให้ใช้ในพื้นที่นี้";
+  if (r.status >= 500) return "Gemini ไม่ว่างชั่วคราว ลองใหม่อีกครั้ง";
+  return "ผิดพลาด (" + r.status + ") " + m;
+}
+async function geminiExtract() {
+  const k = aiKey("gemini"), first = aiModel("gemini");
+  const order = [first, ...provModels("gemini").map(x => x[0]).filter(x => x !== first)];
+  const parts = SC.imgs.map(im => ({ inline_data: { mime_type: "image/jpeg", data: im.b64 } }));
+  parts.push({ text: scPrompt() });
+  let lastErr = "", useSchema = true;
+  for (let i = 0; i < order.length; i++) {
+    const model = order[i];
+    const gen = { responseMimeType: "application/json" };
+    if (useSchema) gen.responseJsonSchema = SC_SCHEMA;
+    let r;
+    try {
+      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        method: "POST", headers: { "x-goog-api-key": k, "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: gen }) });
+    } catch (e) { throw new Error("เชื่อมต่อ AI ไม่ได้ ตรวจสอบอินเทอร์เน็ต"); }
+    if (!r.ok) {
+      const st = r.status, txt = await gemErrText(r.clone());
+      let raw = ""; try { raw = JSON.stringify(await r.json()); } catch (e) {}
+      if (st === 400 && useSchema && /schema/i.test(raw)) { useSchema = false; i--; continue; }   // รุ่นนี้ไม่รับ schema: ส่งแบบบอกรูปแบบใน prompt
+      if (st === 429 || st === 404 || st >= 500) { lastErr = txt; continue; }                      // โควตาหมด/ไม่มีรุ่นนี้/ไม่ว่าง: ลองรุ่นถัดไป
+      throw new Error(txt);
+    }
+    const j = await r.json(), c = (j.candidates || [])[0];
+    if (!c) throw new Error(j.promptFeedback && j.promptFeedback.blockReason ? "AI ปฏิเสธการอ่านรูปนี้ ลองถ่ายใหม่หรือกรอกเอง" : "AI ไม่ตอบกลับ ลองใหม่อีกครั้ง");
+    if (c.finishReason === "MAX_TOKENS") throw new Error("รายการในรูปยาวเกินไป ลองแบ่งถ่ายทีละหน้า");
+    if (c.finishReason === "SAFETY" || c.finishReason === "PROHIBITED_CONTENT") throw new Error("AI ปฏิเสธการอ่านรูปนี้ ลองถ่ายใหม่หรือกรอกเอง");
+    const text = ((c.content && c.content.parts) || []).filter(p => p.text && !p.thought).map(p => p.text).join("").trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+    try { const o = JSON.parse(text); if (o && Array.isArray(o.entries)) { if (model !== first) SC.usedModel = model; return o; } } catch (e) {}
+    lastErr = "AI ตอบกลับในรูปแบบที่อ่านไม่ได้ ลองกดวิเคราะห์ใหม่";
+  }
+  throw new Error(lastErr || "อ่านรูปไม่สำเร็จ ลองใหม่อีกครั้ง");
+}
+/* ---- Claude (เสียเงิน) ---- */
+async function claudeExtract() {
+  const k = aiKey("claude"), model = aiModel("claude");
   const content = SC.imgs.map(im => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: im.b64 } }));
   content.push({ type: "text", text: scPrompt() });
   const body = { model, max_tokens: 16000, output_config: { effort: "medium", format: { type: "json_schema", schema: SC_SCHEMA } }, messages: [{ role: "user", content }] };
@@ -24974,10 +25068,10 @@ $("scGo").addEventListener("click", async () => {
   if (SC.rows.length && !confirmReplace()) return;
   SC.busy = true; $("scBusy").hidden = false; scMsg("scMsg", ""); scMsg("scSaveMsg", ""); scSteps();
   try {
-    const res = await aiExtract();
+    SC.usedModel = null; const res = await aiExtract();
     SC.rows = (res.entries || []).map(scRowFromAI); SC.note = res.page_note || ""; SC.analysed = true;
     scMarkDup(); scRenderRows();
-    scMsg("scMsg", SC.rows.length ? "อ่านได้ " + SC.rows.length + " รายการ ✓ ตรวจแก้ในตารางด้านล่าง แล้วกดบันทึก" : "ไม่พบรายการเงินในรูป", !SC.rows.length);
+    scMsg("scMsg", SC.rows.length ? "อ่านได้ " + SC.rows.length + " รายการ ✓ ตรวจแก้ในตารางด้านล่าง แล้วกดบันทึก" + (SC.usedModel ? " (โควตารุ่นที่เลือกหมด จึงใช้ " + SC.usedModel + " แทน)" : "") : "ไม่พบรายการเงินในรูป", !SC.rows.length);
     if (SC.rows.length) $("scReviewCard").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) { scMsg("scMsg", e.message, true); }
   finally { SC.busy = false; $("scBusy").hidden = true; scSteps(); }
