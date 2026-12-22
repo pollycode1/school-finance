@@ -313,6 +313,41 @@ table.st.rp td.link{background:#eef5ee;padding:0 6px;text-align:right}
 .credit{text-align:right;margin-top:14px;font-size:18px;color:var(--muted);font-style:italic}
 .credit b{color:#7a5a2a;font-weight:700}
 .login-credit{position:fixed;right:16px;bottom:10px;color:#c9d5ea;font-size:17px;font-style:italic;opacity:.85}
+/* ===== ถ่ายรูปลงบัญชี ===== */
+.sc-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.sc-steps span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 14px;color:var(--muted)}
+.sc-steps span.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.sc-steps span.done{background:var(--brand-soft);border-color:#9bb7e3;color:var(--brand)}
+.sc-drop{border:2px dashed #9bb7e3;border-radius:12px;background:#f7faff;padding:18px;text-align:center;cursor:pointer}
+.sc-drop.over{background:var(--brand-soft)}
+.sc-drop .big{font-size:26px;font-weight:700;color:var(--brand)}
+.sc-thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.sc-thumb{position:relative;width:150px;height:200px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#eee}
+.sc-thumb img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.sc-thumb button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:30px;height:30px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+.sc-thumb small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:15px;padding:0 6px}
+.sc-review{width:100%;border-collapse:collapse;min-width:1050px}
+.sc-review th{background:#eef2f8;font-size:18px;padding:4px 6px;border:1px solid var(--line);white-space:nowrap}
+.sc-review td{border:1px solid var(--line);padding:3px 4px;vertical-align:top}
+.sc-review input[type=text],.sc-review select,.sc-review textarea{padding:1px 6px;line-height:1.4;border-color:#d5dbe6}
+.sc-review textarea{width:100%;resize:vertical;min-height:34px;border:1px solid #d5dbe6;border-radius:8px}
+.sc-review td.num input{text-align:right}
+.sc-review tr.warn td{background:#fff8e0}
+.sc-review tr.off td{opacity:.5}
+.sc-review .iss{display:block;color:#9a6a00;font-size:16px;line-height:1.2;margin-top:2px}
+.sc-review .iss.err{color:var(--danger)}
+.sc-review .del{border:0;background:none;color:var(--danger);cursor:pointer;font-size:20px}
+.sc-sum{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 0;font-size:20px}
+.sc-sum b{color:var(--brand)}
+.sc-zoom{position:fixed;inset:0;background:rgba(10,15,25,.88);z-index:2000;display:flex;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
+.sc-zoom img{max-width:100%;max-height:100%;border-radius:6px}
+.sc-busy{display:flex;align-items:center;gap:12px;font-size:22px;color:var(--brand);margin-top:12px}
+.sc-busy i{width:26px;height:26px;border:4px solid #c8d8f2;border-top-color:var(--brand);border-radius:50%;animation:scSpin 1s linear infinite}
+@keyframes scSpin{to{transform:rotate(360deg)}}
+.sc-key{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sc-key input{flex:1;min-width:220px}
+.msg.err{background:#fdecea;color:var(--danger)}
+@media (max-width:600px){#view-scan .field{max-width:none!important;flex-basis:100%}.sc-thumb{width:110px;height:150px}}
 /* ===== มือถือ / แท็บเล็ต ===== */
 .book,.btn,nav button,.gbtn,.months button{touch-action:manipulation}
 .sheet .sig{min-width:1150px}
@@ -390,6 +425,7 @@ table.st.rp td.link{background:#eef5ee;padding:0 6px;text-align:right}
     <div class="group">พิมพ์เอกสาร</div>
     <button data-view="cover">📘 ปกทะเบียนคุมเงิน</button>
     <button data-view="register">📒 ทะเบียนคุมเงิน</button>
+    <button data-view="scan">📷 ถ่ายรูปลงบัญชี</button>
     <button data-view="report">🧾 รายงานเงินคงเหลือ</button>
     <div class="group">ระบบ</div>
     <button data-view="history">👤 บัญชี / ประวัติ</button>
@@ -470,6 +506,7 @@ table.st.rp td.link{background:#eef5ee;padding:0 6px;text-align:right}
       <div class="card">
         <div class="toolbar">
           <button class="btn primary" id="rFull">⛶ เต็มจอ</button>
+          <button class="btn primary" id="rScan" title="ถ่ายรูปรายการที่เขียนด้วยมือ ให้ AI กรอกลงเล่มนี้">📷 ถ่ายรูปลงรายการ</button>
           <select id="rScope" style="width:auto"><option value="month">พิมพ์เฉพาะเดือนที่เลือก</option><option value="year">พิมพ์ทั้งปี (ทุกเดือนที่ถึงแล้ว)</option><option value="book">📚 ทั้งเล่ม: ปก + เนื้อหาทุกเดือน</option></select>
           <button class="btn primary" id="rDocx">⬇ Word (.docx)</button>
           <button class="btn primary" id="rPdf">⬇ PDF</button>
@@ -528,6 +565,97 @@ table.st.rp td.link{background:#eef5ee;padding:0 6px;text-align:right}
     </section>
 
     <!-- ===== ประวัติ / สำรองข้อมูล ===== -->
+    <!-- ===== ถ่ายรูปลงบัญชี ===== -->
+    <section id="view-scan" hidden>
+      <h1>📷 ถ่ายรูปลงบัญชี</h1>
+      <p class="sub">ถ่ายรูปรายการที่เขียนด้วยมือ (สมุดบันทึก ใบเสร็จ หรือหน้าทะเบียน) ให้ AI อ่านแล้วกรอกให้ ตรวจแก้ก่อนแล้วจึงกดบันทึก</p>
+      <div class="sc-steps" id="scSteps"><span>1. เลือกบัญชี</span><span>2. ถ่ายรูป</span><span>3. วิเคราะห์</span><span>4. ตรวจแก้ แล้วบันทึก</span></div>
+
+      <div class="card">
+        <h2>1. เลือกบัญชีที่จะลง</h2>
+        <div class="row">
+          <div class="field"><label for="scType">เล่ม / ประเภทเงิน</label><select id="scType"></select></div>
+          <div class="field" style="max-width:220px"><label for="scFy">ปีงบประมาณ (พ.ศ.)</label><input type="number" id="scFy" min="2500" max="2700"></div>
+          <div class="field" style="max-width:240px"><label for="scMonth">เดือนของรายการ</label><select id="scMonth"></select>
+            <span class="hint">ใช้เมื่อในรูปไม่ได้เขียนเดือนไว้</span></div>
+          <div class="field" style="max-width:280px"><label for="scAcct">บัญชีคงเหลือ</label>
+            <select id="scAcct"><option value="bank">เงินฝากธนาคาร</option><option value="cash">เงินสด</option><option value="gov">เงินฝากส่วนราชการผู้เบิก</option></select>
+            <span class="hint">ใช้เมื่อในรูปไม่ได้ระบุ</span></div>
+        </div>
+        <div class="hint" id="scBookInfo" style="color:var(--muted);font-size:18px"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. ถ่ายรูป หรือเลือกรูป</h2>
+        <input type="file" id="scCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="scFile" accept="image/*" multiple hidden>
+        <div class="toolbar">
+          <button class="btn primary" id="scCamBtn">📷 ถ่ายรูป</button>
+          <button class="btn" id="scFileBtn">🖼 เลือกรูปจากเครื่อง</button>
+          <span class="hint" style="color:var(--muted);font-size:17px">หลายรูปได้ (สูงสุด 6 รูป) • ถ่ายให้ตรง เห็นตัวเลขชัด ไม่มีเงา</span>
+        </div>
+        <div class="sc-drop" id="scDrop" style="margin-top:10px"><div class="big">ลากรูปมาวางที่นี่</div><div style="color:var(--muted)">หรือวางรูปด้วย Ctrl+V</div></div>
+        <div class="sc-thumbs" id="scThumbs"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. ให้ AI อ่านรูป</h2>
+        <div class="toolbar">
+          <button class="btn primary" id="scGo" disabled>🔍 วิเคราะห์รูป</button>
+          <span id="scGoHint" style="color:var(--muted);font-size:18px"></span>
+        </div>
+        <div class="sc-busy" id="scBusy" hidden><i></i><span>กำลังอ่านลายมือ… (ประมาณ 10–60 วินาที)</span></div>
+        <div class="msg" id="scMsg"></div>
+        <details id="scKeyBox" style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:700">⚙️ ตั้งค่า AI (คีย์ Claude API)</summary>
+          <div style="margin-top:8px">
+            <div class="sc-key">
+              <input type="password" id="scKey" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+              <button class="btn" id="scKeyShow" title="แสดง/ซ่อนคีย์">👁</button>
+              <button class="btn primary" id="scKeySave">บันทึกคีย์</button>
+              <button class="btn" id="scKeyTest">ทดสอบ</button>
+              <button class="btn danger" id="scKeyDel">ลบคีย์</button>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <div class="field" style="max-width:420px"><label for="scModel">รุ่น AI</label>
+                <select id="scModel">
+                  <option value="claude-opus-5-6">Claude Opus 5.6 — อ่านลายมือแม่นที่สุด (แนะนำ)</option>
+                  <option value="claude-sonnet-5-6">Claude Sonnet 5.6 — ราคาประมาณครึ่งหนึ่ง</option>
+                  <option value="claude-haiku-5-5">Claude Haiku 5.5 — ถูกที่สุด แม่นน้อยกว่า</option>
+                </select></div>
+            </div>
+            <div class="hint" style="color:var(--muted);font-size:17px;line-height:1.35">
+              • สมัครและสร้างคีย์ได้ที่ <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (เมนู API Keys) แล้วเติมเครดิต<br>
+              • ค่าใช้จ่ายประมาณ 1–2 บาทต่อรูป (Opus) คิดกับบัญชีของคีย์นี้<br>
+              • คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ถูกบันทึกลงฐานข้อมูลหรือไฟล์สำรอง ใช้เครื่องอื่นต้องใส่คีย์อีกครั้ง<br>
+              • รูปจะถูกส่งไปให้ Anthropic (ผู้ให้บริการ Claude) อ่านผ่านอินเทอร์เน็ต ไม่ถูกเก็บไว้ในโปรแกรมนี้</div>
+            <div class="msg" id="scKeyMsg"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" id="scReviewCard" hidden>
+        <h2>4. ตรวจแก้รายการ แล้วกดบันทึก</h2>
+        <p class="sub" style="margin:0 0 8px">แถวสีเหลือง = AI ไม่แน่ใจ หรืออาจซ้ำกับรายการที่มีแล้ว ควรเทียบกับรูป (กดรูปเพื่อขยาย) • ติ๊กออกแถวที่ไม่ต้องการ</p>
+        <div class="msg" id="scNote" style="background:#eef2f8;color:var(--ink)"></div>
+        <div style="overflow-x:auto;margin-top:8px">
+          <table class="sc-review" id="scTable">
+            <thead><tr><th style="width:40px">ลง</th><th style="width:130px">วันที่</th><th style="width:120px">ที่เอกสาร</th><th>รายการ</th><th style="width:120px">รับ</th><th style="width:120px">จ่าย</th><th style="width:150px">บัญชี</th><th style="width:150px">หมายเหตุ</th><th style="width:40px"></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="toolbar" style="margin-top:10px">
+          <button class="btn" id="scAddRow">＋ เพิ่มแถว</button>
+          <div class="sc-sum" id="scSum"></div>
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn primary" id="scSave" style="font-size:24px;padding:6px 22px">💾 ยืนยันและบันทึกลงทะเบียน</button>
+          <button class="btn" id="scReset">เริ่มใหม่</button>
+        </div>
+      </div>
+      <div class="msg" id="scSaveMsg" style="font-size:22px"></div>
+    </section>
+
     <section id="view-history" hidden>
       <h1>บัญชี / ประวัติการบันทึก</h1>
       <p class="sub" id="histSub"></p>
@@ -24514,7 +24642,7 @@ function showView(v) {
     if (on) { sec.classList.remove("view-in"); void sec.offsetWidth; sec.classList.add("view-in"); }
   });
   if (v !== "register") { document.title = APP_TITLE; if (/book=/.test(location.hash)) try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {} }
-  if (v === "settings") fillSettingsForm(); else if (v === "register") renderRegister(); else if (v === "home") renderHome(); else if (v === "report") renderReport(); else if (v === "history") renderHistory(); else renderAll();
+  if (v === "settings") fillSettingsForm(); else if (v === "register") renderRegister(); else if (v === "home") renderHome(); else if (v === "report") renderReport(); else if (v === "history") renderHistory(); else if (v === "scan") renderScan(); else renderAll();
   window.scrollTo({ top: 0 });
 }
 $("backHome").addEventListener("click", () => {
@@ -24532,7 +24660,364 @@ window.addEventListener("resize", () => { if (!$("view-home").hidden) { clearTim
   else showView("home");
 })();
 
+/* ================================================================
+   📷 ถ่ายรูปลงบัญชี: เลือกเล่ม → ถ่าย/เลือกรูป → Claude อ่านลายมือ → ตรวจแก้ → บันทึก
+   คีย์ API เก็บใน localStorage ของเครื่องนี้เท่านั้น (ไม่อยู่ใน S จึงไม่ขึ้นฐานข้อมูล/ไฟล์สำรอง)
+   ================================================================ */
+const AI_KEY = "schoolFinance.aiKey", AI_MODEL = "schoolFinance.aiModel";
+const SC = { typeId: null, fy: null, mi: null, acct: null, imgs: [], rows: [], note: "" };
+const SC_MAX_IMG = 6, SC_EDGE = 1800;
+const aiKey = () => { try { return localStorage.getItem(AI_KEY) || ""; } catch (e) { return ""; } };
+const aiModel = () => { try { return localStorage.getItem(AI_MODEL) || "claude-opus-5-6"; } catch (e) { return "claude-opus-5-6"; } };
+function scMsg(id, text, err) { const el = $(id); el.textContent = text; el.classList.toggle("err", !!err); el.classList.toggle("show", !!text); }
+function scBookName(t) { return t ? (t.registerName || t.type || t.title || "") : ""; }
+
+function openScan(typeId, fy, mi) {
+  if (typeId) SC.typeId = typeId;
+  if (fy) SC.fy = fy;
+  if (mi !== undefined && mi !== null) SC.mi = mi;
+  showView("scan");
+}
+function renderScan() {
+  if (!SC.typeId || !S.types.some(t => t.id === SC.typeId)) SC.typeId = (R && R.typeId) || S.selected || S.types[0].id;
+  if (!SC.fy) SC.fy = fiscalYear();
+  if (SC.mi === null) SC.mi = SC.fy === autoFiscalYear() ? currentMonthIdx() : 0;
+  if (!SC.acct) SC.acct = defAcct(SC.typeId);
+  const sel = $("scType"); sel.innerHTML = "";
+  S.types.forEach(t => { const o = document.createElement("option"); o.value = t.id; o.textContent = scBookName(t); sel.appendChild(o); });
+  sel.value = SC.typeId;
+  $("scFy").value = SC.fy;
+  const ms = $("scMonth"); ms.innerHTML = "";
+  for (let mi = 0; mi < 12; mi++) { const o = document.createElement("option"); o.value = mi; o.textContent = TH_MONTHS[calMonth(mi) - 1] + " " + beYear(SC.fy, mi); ms.appendChild(o); }
+  ms.value = SC.mi;
+  $("scAcct").value = SC.acct;
+  $("scKey").value = aiKey(); $("scModel").value = aiModel();
+  if (!aiKey()) $("scKeyBox").open = true;
+  scBookInfo(); scRenderThumbs(); scRenderRows(); scSteps();
+}
+function scBookInfo() {
+  const b = book(SC.typeId, SC.fy), n = b.entries.length;
+  const md = monthData(SC.typeId, SC.fy, 11);
+  $("scBookInfo").textContent = n ? "เล่มนี้มี " + n + " รายการในปีงบประมาณ " + SC.fy + " • คงเหลือ " + fmt(md.closing.cash + md.closing.bank + md.closing.gov) + " บาท" : "เล่มนี้ยังไม่มีรายการในปีงบประมาณ " + SC.fy;
+}
+function scSteps() {
+  const st = SC.rows.length ? 3 : SC.imgs.length ? 2 : 1;
+  [...$("scSteps").children].forEach((s, i) => { s.className = i < st ? "done" : i === st ? "on" : ""; });
+  $("scGo").disabled = !SC.imgs.length || SC.busy;
+  $("scGoHint").textContent = !SC.imgs.length ? "ถ่ายหรือเลือกรูปก่อน" : !aiKey() ? "ต้องใส่คีย์ Claude API ก่อน (ด้านล่าง)" : SC.imgs.length + " รูป • ใช้ " + $("scModel").selectedOptions[0].textContent.split(" — ")[0];
+}
+$("scType").addEventListener("change", e => { SC.typeId = e.target.value; SC.acct = defAcct(SC.typeId); $("scAcct").value = SC.acct; scBookInfo(); scMarkDup(); scRenderRows(); });
+$("scFy").addEventListener("change", e => { const v = Number(e.target.value); if (v > 2500 && v < 2700) { SC.fy = v; renderScan(); } });
+$("scMonth").addEventListener("change", e => { SC.mi = Number(e.target.value); });
+$("scAcct").addEventListener("change", e => { SC.acct = e.target.value; });
+
+/* ---- รูป: ย่อให้ไม่เกิน 1800px แล้วเก็บเป็น JPEG base64 ---- */
+function scLoadImage(file) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, SC_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const dataUrl = c.toDataURL("image/jpeg", 0.85);
+      ok({ name: file.name || "รูป", dataUrl, b64: dataUrl.split(",")[1] });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("เปิดรูป " + (file.name || "") + " ไม่ได้")); };
+    img.src = url;
+  });
+}
+async function scAddFiles(files) {
+  files = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || ""));
+  if (!files.length) return;
+  for (const f of files) {
+    if (SC.imgs.length >= SC_MAX_IMG) { scMsg("scMsg", "ใส่ได้ครั้งละไม่เกิน " + SC_MAX_IMG + " รูป", true); break; }
+    try { SC.imgs.push(await scLoadImage(f)); } catch (e) { scMsg("scMsg", e.message, true); }
+  }
+  scRenderThumbs(); scSteps();
+}
+function scRenderThumbs() {
+  const box = $("scThumbs"); box.innerHTML = "";
+  SC.imgs.forEach((im, i) => {
+    const d = document.createElement("div"); d.className = "sc-thumb";
+    const img = document.createElement("img"); img.src = im.dataUrl; img.alt = "รูปที่ " + (i + 1);
+    img.addEventListener("click", () => scZoom(im.dataUrl));
+    const x = document.createElement("button"); x.textContent = "✕"; x.title = "เอารูปนี้ออก";
+    x.addEventListener("click", () => { SC.imgs.splice(i, 1); scRenderThumbs(); scSteps(); });
+    const s = document.createElement("small"); s.textContent = "รูปที่ " + (i + 1);
+    d.append(img, x, s); box.appendChild(d);
+  });
+}
+function scZoom(src) {
+  const z = document.createElement("div"); z.className = "sc-zoom";
+  const img = document.createElement("img"); img.src = src; z.appendChild(img);
+  z.addEventListener("click", () => z.remove()); document.body.appendChild(z);
+}
+$("scCamBtn").addEventListener("click", () => $("scCam").click());
+$("scFileBtn").addEventListener("click", () => $("scFile").click());
+$("scDrop").addEventListener("click", () => $("scFile").click());
+["scCam", "scFile"].forEach(id => $(id).addEventListener("change", e => { scAddFiles(e.target.files); e.target.value = ""; }));
+$("scDrop").addEventListener("dragover", e => { e.preventDefault(); $("scDrop").classList.add("over"); });
+$("scDrop").addEventListener("dragleave", () => $("scDrop").classList.remove("over"));
+$("scDrop").addEventListener("drop", e => { e.preventDefault(); $("scDrop").classList.remove("over"); scAddFiles(e.dataTransfer.files); });
+document.addEventListener("paste", e => {
+  if ($("view-scan").hidden || !e.clipboardData) return;
+  const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); scAddFiles(f); }
+});
+
+/* ---- คีย์ / รุ่น ---- */
+$("scKeyShow").addEventListener("click", () => { const i = $("scKey"); i.type = i.type === "password" ? "text" : "password"; });
+$("scKeySave").addEventListener("click", () => {
+  const k = $("scKey").value.trim();
+  if (!/^sk-ant-/.test(k)) { scMsg("scKeyMsg", "คีย์ต้องขึ้นต้นด้วย sk-ant-", true); return; }
+  try { localStorage.setItem(AI_KEY, k); } catch (e) {}
+  scMsg("scKeyMsg", "บันทึกคีย์ในเครื่องนี้แล้ว ✓"); scSteps();
+});
+$("scKeyDel").addEventListener("click", () => { try { localStorage.removeItem(AI_KEY); } catch (e) {} $("scKey").value = ""; scMsg("scKeyMsg", "ลบคีย์ออกจากเครื่องนี้แล้ว"); scSteps(); });
+$("scModel").addEventListener("change", e => { try { localStorage.setItem(AI_MODEL, e.target.value); } catch (x) {} scSteps(); });
+$("scKeyTest").addEventListener("click", async () => {
+  const k = $("scKey").value.trim() || aiKey();
+  if (!k) { scMsg("scKeyMsg", "ใส่คีย์ก่อน", true); return; }
+  scMsg("scKeyMsg", "กำลังทดสอบ…");
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: aiHeaders(k) });
+    if (r.ok) scMsg("scKeyMsg", "คีย์ใช้งานได้ ✓"); else scMsg("scKeyMsg", await aiErrText(r), true);
+  } catch (e) { scMsg("scKeyMsg", "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต", true); }
+});
+
+/* ---- เรียก Claude ---- */
+function aiHeaders(k) {
+  return { "x-api-key": k, "anthropic-version": "2026-10-21", "content-type": "application/json", "anthropic-dangerous-direct-browser-access": "true" };
+}
+async function aiErrText(r) {
+  let m = ""; try { const j = await r.json(); m = (j.error && j.error.message) || ""; } catch (e) {}
+  if (r.status === 401) return "คีย์ไม่ถูกต้อง หรือถูกยกเลิกแล้ว";
+  if (r.status === 403) return "คีย์นี้ไม่มีสิทธิ์ใช้งาน (" + m + ")";
+  if (r.status === 429) return "ใช้งานถี่เกินไป หรือเครดิตหมด รอสักครู่แล้วลองใหม่";
+  if (r.status === 529 || r.status >= 500) return "ระบบ AI ไม่ว่างชั่วคราว ลองใหม่อีกครั้ง";
+  if (/credit|billing|balance/i.test(m)) return "เครดิตในบัญชี API หมด เติมเครดิตที่ console.anthropic.com";
+  return "ผิดพลาด (" + r.status + ") " + m;
+}
+const SC_SCHEMA = {
+  type: "object", additionalProperties: false, required: ["entries", "page_note"],
+  properties: {
+    page_note: { type: "string" },
+    entries: { type: "array", items: {
+      type: "object", additionalProperties: false,
+      required: ["day", "month", "year_be", "doc", "desc", "receive", "pay", "account", "note", "confidence", "issue"],
+      properties: {
+        day: { type: ["integer", "null"] }, month: { type: ["integer", "null"] }, year_be: { type: ["integer", "null"] },
+        doc: { type: "string" }, desc: { type: "string" },
+        receive: { type: ["number", "null"] }, pay: { type: ["number", "null"] },
+        account: { type: "string", enum: ["cash", "bank", "gov", "unknown"] },
+        note: { type: "string" }, confidence: { type: "string", enum: ["high", "medium", "low"] }, issue: { type: "string" }
+      } } }
+  }
+};
+function scPrompt() {
+  const t = regType(SC.typeId);
+  return [
+    "รูปที่แนบมาเป็นรายการรับ-จ่ายเงินของโรงเรียนที่เขียนด้วยลายมือภาษาไทย (อาจเป็นสมุดบันทึก ใบเสร็จ ใบสำคัญ หรือหน้าทะเบียนคุมเงิน)",
+    "จะนำไปลงในทะเบียน: " + scBookName(t) + " ปีงบประมาณ " + SC.fy + " (1 ต.ค. " + (SC.fy - 1) + " – 30 ก.ย. " + SC.fy + ")",
+    "ถ้าในรูปไม่มีเดือน ให้ถือว่าเป็นเดือน" + TH_MONTHS[calMonth(SC.mi) - 1] + " " + beYear(SC.fy, SC.mi),
+    "",
+    "อ่านทุกรายการรับหรือจ่ายเงินตามลำดับที่เขียน แล้วตอบเป็น JSON ตาม schema:",
+    "- day, month, year_be: วันที่ของรายการ (ปี พ.ศ. เช่น 2569; ถ้าเขียนปีย่อ 69 ให้เป็น 2569) ถ้าเขียนวันที่ไว้แค่บรรทัดแรก รายการถัดไปที่ไม่ได้เขียนวันที่ให้ใช้วันที่เดิม ถ้าไม่รู้ให้เป็น null",
+    "- doc: เลขที่เอกสาร/ใบเสร็จ/ใบสำคัญ (ถ้าไม่มีให้เป็น \"\")",
+    "- desc: รายการ เขียนตามที่อ่านได้ แก้คำสะกดที่ชัดเจนว่าผิดเพราะลายมือได้ แต่ห้ามแต่งเพิ่ม",
+    "- receive: จำนวนเงินรับ (บาท ตัวเลขอารบิก ทศนิยม 2 ตำแหน่งได้) หรือ pay: จำนวนเงินจ่าย ใส่อย่างใดอย่างหนึ่ง อีกช่องเป็น null แปลงเลขไทย (๑๒๓) เป็นเลขอารบิก ถ้าเขียน 1,250.- หมายถึง 1250",
+    "- account: บัญชีที่เงินเข้า/ออก cash=เงินสด, bank=เงินฝากธนาคาร, gov=เงินฝากส่วนราชการผู้เบิก, unknown=ไม่ได้ระบุ",
+    "- note: หมายเหตุที่เขียนไว้ (ถ้าไม่มีให้เป็น \"\")",
+    "- confidence: ความมั่นใจในการอ่านรายการนี้ ถ้าตัวเลขหรือข้อความอ่านไม่ชัดให้เป็น low",
+    "- issue: ถ้าไม่มั่นใจ ให้บอกสั้น ๆ เป็นภาษาไทยว่าตรงไหน (เช่น \"ตัวเลขหลักร้อยไม่ชัด อาจเป็น 350 หรือ 850\") ถ้าไม่มีปัญหาให้เป็น \"\"",
+    "ไม่ต้องใส่แถวยอดยกมา แถวรวม/ยอดคงเหลือ หัวตาราง หรือลายเซ็น ถ้ามีให้สรุปสั้น ๆ ใน page_note",
+    "page_note: ข้อสังเกตสั้น ๆ ภาษาไทยเกี่ยวกับรูป เช่น ยอดรวมที่เขียนในรูป (เพื่อให้ผู้ใช้เทียบ) รูปไม่ชัด หรือ \"\" ถ้าไม่มี",
+    "ถ้ารูปไม่ใช่รายการเงิน ให้ entries เป็น [] และอธิบายใน page_note"
+  ].join("\n");
+}
+async function aiExtract() {
+  const k = aiKey(), model = aiModel();
+  if (!k) throw new Error("ยังไม่ได้ใส่คีย์ Claude API (กด ⚙️ ตั้งค่า AI ด้านล่าง)");
+  const content = SC.imgs.map(im => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: im.b64 } }));
+  content.push({ type: "text", text: scPrompt() });
+  const body = { model, max_tokens: 16000, output_config: { effort: "medium", format: { type: "json_schema", schema: SC_SCHEMA } }, messages: [{ role: "user", content }] };
+  const h = aiHeaders(k);
+  if (!/haiku/.test(model)) { body.fallbacks = "default"; h["anthropic-beta"] = "server-side-fallback-2026-07-01"; }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let r;
+    try { r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: h, body: JSON.stringify(body) }); }
+    catch (e) { throw new Error("เชื่อมต่อ AI ไม่ได้ ตรวจสอบอินเทอร์เน็ต"); }
+    if (!r.ok) throw new Error(await aiErrText(r));
+    const j = await r.json();
+    if (j.stop_reason === "schema_enforcement_failed") continue;            // ลองใหม่อีกครั้ง
+    if (j.stop_reason === "refusal") throw new Error("AI ปฏิเสธการอ่านรูปนี้ ลองถ่ายใหม่หรือกรอกเอง");
+    if (j.stop_reason === "max_tokens") throw new Error("รายการในรูปยาวเกินไป ลองแบ่งถ่ายทีละหน้า");
+    const tb = (j.content || []).find(b => b.type === "text");
+    try { return JSON.parse(tb.text); } catch (e) { continue; }
+  }
+  throw new Error("AI ตอบกลับในรูปแบบที่อ่านไม่ได้ ลองกดวิเคราะห์ใหม่");
+}
+
+/* ---- แปลงผล AI เป็นแถวตรวจแก้ ---- */
+const scDateStr = (y, m, d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+function scFyOf(ds) { const y = Number(ds.slice(0, 4)), m = Number(ds.slice(5, 7)); return y + 543 + (m >= 10 ? 1 : 0); }
+/* "30" | "30/10" | "30/10/2569" | "30/10/69" → ISO (ใช้ปีงบ/เดือนที่เลือกเติมส่วนที่ขาด) */
+function scParseDate(str) {
+  const p = String(str || "").trim().split(/[\/\-. ]+/).filter(Boolean).map(Number);
+  if (!p.length || p.some(isNaN)) return { err: "วันที่ไม่ถูกต้อง" };
+  const d = p[0], m = p[1] || calMonth(SC.mi);
+  if (m < 1 || m > 12) return { err: "เดือนไม่ถูกต้อง" };
+  let y = p[2];
+  if (!y) y = ceYear(SC.fy, (m + 2) % 12); else if (y < 100) y = 2500 + y - 543; else if (y > 2400) y -= 543;
+  if (d < 1 || d > new Date(y, m, 0).getDate()) return { err: "ไม่มีวันที่ " + d + " ในเดือน" + TH_MONTHS[m - 1] };
+  const ds = scDateStr(y, m, d);
+  if (scFyOf(ds) !== SC.fy) return { err: "ไม่อยู่ในปีงบประมาณ " + SC.fy, date: ds };
+  return { date: ds };
+}
+function scRowFromAI(x) {
+  let dateTxt = "";
+  if (x.day) {
+    const m = x.month || calMonth(SC.mi);
+    let y = x.year_be; if (y && y < 100) y += 2500; if (y && y < 2400) y += 543;
+    if (!y) y = ceYear(SC.fy, (m + 2) % 12) + 543;
+    dateTxt = x.day + "/" + m + "/" + y;
+  }
+  const rec = Number(x.receive) > 0 ? Number(x.receive) : 0, pay = Number(x.pay) > 0 ? Number(x.pay) : 0;
+  const issues = [];
+  if (x.issue) issues.push(x.issue);
+  if (rec && pay) issues.push("มีทั้งรับและจ่ายในแถวเดียว ตรวจสอบอีกครั้ง");
+  if (!x.day) issues.push("ไม่พบวันที่ ใส่วันที่ก่อนบันทึก");
+  return {
+    on: true, date: dateTxt, doc: x.doc || "", desc: (x.desc || "").trim(),
+    rec: rec ? fmt(Math.round(rec * 100)) : "", pay: pay ? fmt(Math.round(pay * 100)) : "",
+    acct: ACCTS.includes(x.account) ? x.account : SC.acct, note: x.note || "",
+    low: x.confidence === "low" || (x.confidence === "medium" && !!x.issue), aiIssue: issues.join(" • "), dup: false
+  };
+}
+function scMarkDup() {
+  const ex = book(SC.typeId, SC.fy).entries;
+  SC.rows.forEach(r => {
+    const d = scParseDate(r.date), rec = parseMoney(r.rec), pay = parseMoney(r.pay);
+    const kind = rec ? "rec" : "pay", amt = rec || pay;
+    const was = r.dup;
+    r.dup = !!(d.date && amt && ex.some(e => e.date === d.date && e.amt === amt && (e.kind === "rec") === (kind === "rec")));
+    if (r.dup && !was) r.on = false;
+  });
+}
+function scRowCheck(r) {
+  const out = [];
+  const d = scParseDate(r.date);
+  if (!String(r.date).trim()) out.push({ err: true, t: "ใส่วันที่" }); else if (d.err) out.push({ err: true, t: d.err });
+  const rec = parseMoney(r.rec), pay = parseMoney(r.pay);
+  if (isNaN(rec) || isNaN(pay) || rec < 0 || pay < 0) out.push({ err: true, t: "จำนวนเงินไม่ถูกต้อง" });
+  else if (!rec && !pay) out.push({ err: true, t: "ใส่จำนวนเงินรับหรือจ่าย" });
+  else if (rec && pay) out.push({ err: true, t: "ใส่ได้ช่องเดียว รับ หรือ จ่าย" });
+  if (!r.desc.trim()) out.push({ err: true, t: "ใส่รายการ" });
+  if (r.dup) out.push({ err: false, t: "อาจซ้ำ: มีรายการวันเดียวกันจำนวนเงินเท่ากันในเล่มแล้ว" });
+  if (r.aiIssue) out.push({ err: false, t: "AI: " + r.aiIssue });
+  return out;
+}
+function scRenderRows(focusIdx) {
+  const card = $("scReviewCard"); card.hidden = !SC.rows.length && !SC.analysed;
+  scMsg("scNote", SC.note ? "📝 " + SC.note : "");
+  const tb = $("scTable").tBodies[0]; tb.innerHTML = "";
+  SC.rows.forEach((r, i) => {
+    const tr = document.createElement("tr"), iss = scRowCheck(r);
+    tr.className = (!r.on ? "off " : "") + (r.low || r.dup || iss.some(x => !x.err && x.t.startsWith("AI")) ? "warn" : "");
+    const cell = (cls) => { const td = document.createElement("td"); if (cls) td.className = cls; tr.appendChild(td); return td; };
+    const inp = (td, f, ph) => { const i2 = document.createElement("input"); i2.type = "text"; i2.value = r[f]; i2.dataset.f = f; i2.dataset.i = i; if (ph) i2.placeholder = ph; td.appendChild(i2); return i2; };
+    const c0 = cell(); const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = r.on; cb.dataset.f = "on"; cb.dataset.i = i; c0.style.textAlign = "center"; c0.appendChild(cb);
+    inp(cell(), "date", "วว/ดด/ปปปป");
+    inp(cell(), "doc");
+    const cd = cell(); const ta = document.createElement("textarea"); ta.rows = Math.min(4, Math.max(1, Math.ceil(r.desc.length / 40))); ta.value = r.desc; ta.dataset.f = "desc"; ta.dataset.i = i; cd.appendChild(ta);
+    iss.forEach(x => { const s = document.createElement("span"); s.className = "iss" + (x.err ? " err" : ""); s.textContent = (x.err ? "⚠ " : "• ") + x.t; cd.appendChild(s); });
+    inp(cell("num"), "rec"); inp(cell("num"), "pay");
+    const ca = cell(); const sa = document.createElement("select"); sa.dataset.f = "acct"; sa.dataset.i = i;
+    ACCTS.forEach(a => { const o = document.createElement("option"); o.value = a; o.textContent = ACCT_NAME[a]; sa.appendChild(o); }); sa.value = r.acct; ca.appendChild(sa);
+    inp(cell(), "note");
+    const cx = cell(); const del = document.createElement("button"); del.className = "del"; del.textContent = "🗑"; del.title = "ลบแถวนี้"; del.dataset.del = i; cx.appendChild(del);
+    tb.appendChild(tr);
+  });
+  if (focusIdx !== undefined) { const f = tb.querySelector('[data-i="' + focusIdx + '"][data-f="date"]'); if (f) f.focus(); }
+  scSum(); scSteps();
+}
+function scSum() {
+  let n = 0, rec = 0, pay = 0;
+  SC.rows.forEach(r => { if (!r.on) return; n++; const a = parseMoney(r.rec), b = parseMoney(r.pay); if (a > 0) rec += a; if (b > 0) pay += b; });
+  const box = $("scSum"); box.innerHTML = "";
+  [["จะบันทึก", n + " รายการ"], ["รวมรับ", fmt(rec)], ["รวมจ่าย", fmt(pay)]].forEach(([a, b]) => { const s = document.createElement("span"); s.append(a + " "); const bb = document.createElement("b"); bb.textContent = b; s.appendChild(bb); box.appendChild(s); });
+  $("scSave").disabled = !n;
+}
+$("scTable").addEventListener("change", e => {
+  const el = e.target, i = Number(el.dataset.i), f = el.dataset.f; if (!f || !SC.rows[i]) return;
+  const r = SC.rows[i];
+  if (f === "on") r.on = el.checked;
+  else if (f === "rec" || f === "pay") { const v = parseMoney(el.value); r[f] = !el.value.trim() ? "" : isNaN(v) ? el.value : fmt(v); }
+  else r[f] = el.value;
+  if (f === "date" || f === "rec" || f === "pay") scMarkDup();
+  setTimeout(() => {   // วาดใหม่หลังโฟกัสย้ายช่องแล้ว และคืนโฟกัสช่องเดิม
+    const a = document.activeElement, k = a && a.dataset && a.dataset.f && a.closest("#scTable") ? '[data-i="' + a.dataset.i + '"][data-f="' + a.dataset.f + '"]' : null;
+    scRenderRows(); if (k) { const n = $("scTable").querySelector(k); if (n) n.focus(); }
+  }, 0);
+});
+$("scTable").addEventListener("click", e => {
+  const d = e.target.closest("[data-del]"); if (!d) return;
+  SC.rows.splice(Number(d.dataset.del), 1); scRenderRows();
+});
+$("scAddRow").addEventListener("click", () => {
+  const last = SC.rows[SC.rows.length - 1];
+  SC.rows.push({ on: true, date: last ? last.date : "", doc: "", desc: "", rec: "", pay: "", acct: SC.acct, note: "", low: false, aiIssue: "", dup: false });
+  scRenderRows(SC.rows.length - 1);
+});
+$("scGo").addEventListener("click", async () => {
+  if (SC.busy) return;
+  if (SC.rows.length && !confirmReplace()) return;
+  SC.busy = true; $("scBusy").hidden = false; scMsg("scMsg", ""); scMsg("scSaveMsg", ""); scSteps();
+  try {
+    const res = await aiExtract();
+    SC.rows = (res.entries || []).map(scRowFromAI); SC.note = res.page_note || ""; SC.analysed = true;
+    scMarkDup(); scRenderRows();
+    scMsg("scMsg", SC.rows.length ? "อ่านได้ " + SC.rows.length + " รายการ ✓ ตรวจแก้ในตารางด้านล่าง แล้วกดบันทึก" : "ไม่พบรายการเงินในรูป", !SC.rows.length);
+    if (SC.rows.length) $("scReviewCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { scMsg("scMsg", e.message, true); }
+  finally { SC.busy = false; $("scBusy").hidden = true; scSteps(); }
+});
+function confirmReplace() { return window.confirm("มีรายการที่ยังไม่ได้บันทึกอยู่ วิเคราะห์ใหม่จะแทนที่รายการเดิม ต้องการทำต่อหรือไม่?"); }
+$("scReset").addEventListener("click", () => { SC.imgs = []; SC.rows = []; SC.note = ""; SC.analysed = false; scMsg("scMsg", ""); scMsg("scSaveMsg", ""); scRenderThumbs(); scRenderRows(); });
+
+/* ---- บันทึกลงทะเบียน ---- */
+$("scSave").addEventListener("click", () => {
+  const pick = SC.rows.filter(r => r.on);
+  const bad = pick.findIndex(r => scRowCheck(r).some(x => x.err));
+  if (bad >= 0) { scMsg("scSaveMsg", "แถวที่ " + (SC.rows.indexOf(pick[bad]) + 1) + " ยังไม่ครบ: " + scRowCheck(pick[bad]).filter(x => x.err).map(x => x.t).join(", "), true); return; }
+  const b = book(SC.typeId, SC.fy, true);
+  let seq = b.entries.reduce((s, e) => Math.max(s, e.seq || 0), 0);
+  const months = new Set();
+  pick.forEach(r => {
+    const date = scParseDate(r.date).date, rec = parseMoney(r.rec), pay = parseMoney(r.pay);
+    const e = { id: "e" + Date.now() + Math.random().toString(36).slice(2, 6), seq: ++seq, date,
+      doc: wrapText(r.doc.trim(), 1).join("\n"), desc: wrapText(r.desc.replace(/\s+/g, " ").trim(), 2).join("\n"),
+      kind: rec ? "rec" : "pay", amt: rec || pay, acct: r.acct, note: wrapText(r.note.trim(), 8).join("\n"), src: "photo" };
+    b.entries.push(e); months.add(monthIdx(date));
+  });
+  saveLedger();
+  const mi = [...months].sort((a, c) => a - c)[0];
+  SC.rows = SC.rows.filter(r => !r.on); SC.imgs = SC.rows.length ? SC.imgs : []; SC.analysed = SC.rows.length > 0;
+  scRenderThumbs(); scRenderRows(); scBookInfo();
+  const t = regType(SC.typeId), m = $("scSaveMsg");
+  m.classList.remove("err"); m.innerHTML = ""; m.classList.add("show");
+  m.append("บันทึก " + pick.length + " รายการลง " + scBookName(t) + " แล้ว ✓ ");
+  const go = document.createElement("button"); go.className = "btn primary"; go.textContent = "📒 เปิดทะเบียนเดือน" + TH_MONTHS[calMonth(mi) - 1];
+  go.addEventListener("click", () => { R.typeId = SC.typeId; R.fy = SC.fy; R.mi = mi; showView("register"); });
+  m.appendChild(go);
+  const bal = monthData(SC.typeId, SC.fy, 11).closing;
+  const neg = ACCTS.filter(a => bal[a] < 0);
+  if (neg.length) m.append(" คำเตือน: ยอดคงเหลือ" + neg.map(a => ACCT_NAME[a]).join(", ") + "ติดลบ");
+});
+$("rScan").addEventListener("click", () => openScan(R.typeId, R.fy, R.mi));
+
 window.__rp = { reportData, reportPageEl, buildReportDocx, bookBalanceAt, RP };
+window.__scan = { SC, renderScan, scRowFromAI, scRenderRows, scMarkDup };
 window.__reg = { monthData, registerPages, buildRegisterDocx, pagesToPdf, regPageEl, get ledger() { return L; }, set ledger(v) { L = v; }, R, renderRegister };
 </script>
 <script>
