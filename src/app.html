@@ -216,6 +216,8 @@ main > section.view-in{animation:viewIn .5s cubic-bezier(.2,.8,.2,1)}
 .cover .c-school{font-size:12px;opacity:.75;margin-top:auto;line-height:1.15}
 .cover .c-stat{font-size:13px;opacity:.85;margin-top:4px}
 /* กดเปิดเล่ม */
+.book.launch{animation:bookLaunch .6s ease}
+@keyframes bookLaunch{40%{transform:translateY(-26px) scale(1.06)}100%{transform:none}}
 .book.opening{z-index:50;transition:transform .9s cubic-bezier(.5,0,.2,1)}
 .book.opening .cover{transform:rotateY(-165deg);transition-duration:.9s}
 .book.add{border:3px dashed rgba(255,230,190,.55);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#ffe9c6;background:rgba(255,255,255,.05)}
@@ -1111,6 +1113,12 @@ function fyOpening(typeId, fy, depth = 0) {
   if (depth < 60 && openingIsAuto(typeId, fy)) return fyClosing(typeId, fy - 1, depth + 1);
   return Object.assign(zero(), book(typeId, fy).opening);
 }
+/* บัญชีที่ผู้ใช้กรอกยอดยกมาเอง (รวมกรอก 0) ต้องแสดงตัวเลขแม้เป็น 0.00 */
+function openSetAccts(typeId, fy) {
+  if (openingIsAuto(typeId, fy)) return [];
+  const s = book(typeId, fy).openSet || {};
+  return ACCTS.filter(a => s[a]);
+}
 /* เรียงตามเดือน แล้วตามลำดับที่กรอกในตาราง (ผู้ใช้จัดลำดับเองได้) */
 function sortedEntries(b) { return b.entries.slice().sort((x, y) => (monthIdx(x.date) - monthIdx(y.date)) || ((x.seq || 0) - (y.seq || 0))); }
 function fyClosing(typeId, fy, depth = 0) {
@@ -1134,7 +1142,7 @@ function monthData(typeId, fy, mi) {
     if (idx === mi) { sum[isPay(e) ? "pay" : "rec"] += e.amt; rows.push({ e, bal: Object.assign({}, bal) }); }
   }
   if (!opening) opening = Object.assign({}, bal);
-  return { opening, rows, sum, cum, closing: Object.assign({}, bal), def: defAcct(typeId) };
+  return { opening, rows, sum, cum, closing: Object.assign({}, bal), def: defAcct(typeId), openShow: openSetAccts(typeId, fy) };
 }
 /* วันที่ลงนาม: วันสุดท้ายของเดือน ถ้าตรงเสาร์-อาทิตย์เลื่อนเป็นวันศุกร์ (ปิดได้ในตั้งค่า) หรือวันที่ที่แก้เอง */
 function autoSignDay(fy, mi) {
@@ -1155,7 +1163,8 @@ const COLS_MM = [23, 34, 61, 26, 26, 17, 27, 25, 28];   // รวม 267 มม.
 const NCOL = 9;
 function balCells(bal, force, def) {
   const any = ACCTS.some(a => bal[a]);
-  return ACCTS.map(a => (bal[a] || a === force || (!any && a === (def || "bank"))) ? fmt(bal[a]) : "");
+  const forced = a => Array.isArray(force) ? force.includes(a) : a === force;
+  return ACCTS.map(a => (bal[a] || forced(a) || (!any && a === (def || "bank"))) ? fmt(bal[a]) : "");
 }
 /* ---- ตัดข้อความตามความกว้างช่อง (วัดด้วยฟอนต์ TH SarabunPSK 16pt เหมือนตอนพิมพ์) ---- */
 let _measureCtx = null;
@@ -1200,7 +1209,7 @@ const fieldLines = (e, f) => { const a = String(e[f] || "").split("\n"); return 
 function registerLines(md, fy, mi, spacer) {
   const lines = [];
   const blank = () => ({ c: Array(NCOL).fill(""), blank: true });
-  lines.push({ c: ["1/" + calMonth(mi) + "/" + beYear(fy, mi), "", carryText(fy, mi), "", "", ...balCells(md.opening, null, md.def), ""], bold: true });
+  lines.push({ c: ["1/" + calMonth(mi) + "/" + beYear(fy, mi), "", carryText(fy, mi), "", "", ...balCells(md.opening, md.openShow, md.def), ""], bold: true });
   for (const { e, bal } of md.rows) {
     if (spacer) lines.push(blank());
     const desc = wrapLines((e.desc || "").split("\n").map(s => s.trim()).filter((s, i) => s || i === 0), 2);
@@ -1390,6 +1399,8 @@ function renderRegister() {
   const sel = $("rType"); sel.innerHTML = "";
   S.types.forEach(t => { const o = document.createElement("option"); o.value = t.id; o.textContent = (t.registerName || t.type || t.title); sel.appendChild(o); });
   sel.value = R.typeId;
+  { const t = S.types.find(x => x.id === R.typeId); document.title = "📒 " + (t ? (t.registerName || t.type || t.title) : "ทะเบียน") + " – " + APP_TITLE;
+    try { const u = location.href.split("#")[0] + "#book=" + encodeURIComponent(R.typeId); if (location.href !== u) history.replaceState(null, "", u); } catch (e) {} }
   $("rAcct").value = defAcct(R.typeId);
   $("rFy").value = R.fy;
   $("rSpacer").checked = !!S.regSpacer;
@@ -1463,9 +1474,9 @@ function renderSheet(focus) {
   cr.append(td("autol c", "1/" + calMonth(R.mi) + "/" + beYear(R.fy, R.mi)), td("autol", ""), td("autol", carryText(R.fy, R.mi)), td("auto"), td("auto"));
   const manualOpen = R.mi === 0 && !openingIsAuto(R.typeId, R.fy);
   if (manualOpen) {
-    const o = book(R.typeId, R.fy).opening;
-    ACCTS.forEach(a => { const c = inp("n", "o-" + a, o[a] ? fmt(o[a]) : "", a === defAcct(R.typeId) ? "กรอกยอดยกมา" : ""); c.title = "ปีแรกที่ใช้โปรแกรม: กรอกยอดยกมาเองครั้งเดียว ปีต่อไปโปรแกรมยกให้อัตโนมัติ"; cr.appendChild(c); });
-  } else balCells(md.opening, null, md.def).forEach(v => cr.appendChild(td("auto", v)));
+    const ob = book(R.typeId, R.fy), o = ob.opening, os = ob.openSet || {};
+    ACCTS.forEach(a => { const c = inp("n", "o-" + a, (o[a] || os[a]) ? fmt(o[a]) : "", a === defAcct(R.typeId) ? "กรอกยอดยกมา" : ""); c.title = "ปีแรกที่ใช้โปรแกรม: กรอกยอดยกมาเองครั้งเดียว ปีต่อไปโปรแกรมยกให้อัตโนมัติ"; cr.appendChild(c); });
+  } else balCells(md.opening, md.openShow, md.def).forEach(v => cr.appendChild(td("auto", v)));
   cr.append(td("autol", ""), td("g"));
   body.appendChild(cr);
 
@@ -1602,7 +1613,10 @@ function onCellChange(i) {
   const tr = i.closest("tr"), kind = tr.dataset.kind, f = i.dataset.f, b = book(R.typeId, R.fy, true);
   if (kind === "carry") {
     const v = parseMoney(i.value); if (isNaN(v)) { regMsg("ยอดยกมาไม่ถูกต้อง", true); return; }
-    b.opening[f.slice(2)] = v; saveLedger(); scheduleRender(); return;
+    const a = f.slice(2); b.opening[a] = v;
+    b.openSet = b.openSet || {};
+    if (String(i.value).trim() === "") delete b.openSet[a]; else b.openSet[a] = true;   // กรอก 0 ก็ยังแสดง 0.00
+    saveLedger(); scheduleRender(); return;
   }
   let e;
   if (kind === "blank") {
@@ -2200,7 +2214,16 @@ function peekFirst(el) {
 }
 document.addEventListener("click", ev => { if (!ev.target.closest(".book")) document.querySelectorAll(".book.peek").forEach(b => b.classList.remove("peek")); });
 const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* คลิกเล่ม = เปิดทะเบียนเล่มนั้นในแท็บใหม่ (หน้าชั้นหนังสือยังอยู่ที่แท็บเดิม) */
+function bookUrl(typeId) { return location.href.split("#")[0] + "#book=" + encodeURIComponent(typeId); }
 function openBook(el, typeId) {
+  if (el.classList.contains("opening") || el.classList.contains("launch")) return;
+  el.classList.remove("peek");
+  const w = window.open(bookUrl(typeId), "_blank");   // ไม่ใส่ noopener เพื่อให้แท็บใหม่ได้สถานะเข้าสู่ระบบ (sessionStorage) ไปด้วย
+  if (w) { el.classList.add("launch"); setTimeout(() => el.classList.remove("launch"), 650); return; }
+  openBookHere(el, typeId);   // เบราว์เซอร์บล็อกป๊อปอัป: เปิดในแท็บนี้แบบเดิม
+}
+function openBookHere(el, typeId) {
   if (el.classList.contains("opening")) return;
   const go = () => { R.typeId = typeId; R.fy = fiscalYear(); R.mi = currentMonthIdx(); showView("register"); };
   if (reduceMotion()) { go(); return; }
@@ -2215,12 +2238,14 @@ function openBook(el, typeId) {
   setTimeout(() => fl.classList.add("on"), 650);
   setTimeout(() => { go(); setTimeout(() => fl.classList.remove("on"), 60); }, 1000);
 }
+const APP_TITLE = document.title;
 function showView(v) {
   document.querySelectorAll("nav button[data-view]").forEach(x => x.classList.toggle("active", x.dataset.view === v));
   document.querySelectorAll("main > section").forEach(sec => {
     const on = sec.id === "view-" + v; sec.hidden = !on;
     if (on) { sec.classList.remove("view-in"); void sec.offsetWidth; sec.classList.add("view-in"); }
   });
+  if (v !== "register") { document.title = APP_TITLE; if (/book=/.test(location.hash)) try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {} }
   if (v === "settings") fillSettingsForm(); else if (v === "register") renderRegister(); else if (v === "home") renderHome(); else if (v === "report") renderReport(); else if (v === "history") renderHistory(); else renderAll();
   window.scrollTo({ top: 0 });
 }
@@ -2232,7 +2257,12 @@ $("backHome").addEventListener("click", () => {
 });
 let homeResizeT = null;
 window.addEventListener("resize", () => { if (!$("view-home").hidden) { clearTimeout(homeResizeT); homeResizeT = setTimeout(renderHome, 200); } });
-showView("home");   // เปิดโปรแกรมที่หน้าชั้นหนังสือ
+/* เปิดโปรแกรม: ลิงก์ #book=<id> (แท็บที่เปิดจากชั้นหนังสือ) = ไปที่ทะเบียนเล่มนั้นเลย, ไม่งั้นเปิดที่หน้าชั้นหนังสือ */
+(function startView() {
+  const m = /[#&]book=([^&]+)/.exec(location.hash), id = m ? decodeURIComponent(m[1]) : null;
+  if (id && S.types.some(t => t.id === id)) { R.typeId = id; R.fy = fiscalYear(); R.mi = currentMonthIdx(); showView("register"); }
+  else showView("home");
+})();
 
 window.__rp = { reportData, reportPageEl, buildReportDocx, bookBalanceAt, RP };
 window.__reg = { monthData, registerPages, buildRegisterDocx, pagesToPdf, regPageEl, get ledger() { return L; }, set ledger(v) { L = v; }, R, renderRegister };
@@ -2333,6 +2363,7 @@ function changed() {
   if (!A.mode) return;
   localSnap();
   if (A.mode !== "github") return;
+  A.mine = true;   // แท็บนี้มีการแก้ไขที่ต้องสำรองเอง
   setSync({ dirty: true }); setState("wait");
   clearTimeout(A.timer); A.timer = setTimeout(push, 6000);
 }
@@ -2343,7 +2374,7 @@ async function push(message) {
   try {
     const si = syncInfo();
     const r = await ghWrite(message || ("บันทึกอัตโนมัติ " + nowTh() + " (" + devName() + ")"), si.sha);
-    setSync({ sha: r.content.sha, dirty: false, at: Date.now() }); setState("ok");
+    setSync({ sha: r.content.sha, dirty: false, at: Date.now() }); setState("ok"); if (!A.again) A.mine = false;
   } catch (e) {
     if (e.status === 409 || e.status === 422) { A.pushing = false; await resolveConflict(); return; }
     setState("err", e.message);
@@ -2373,8 +2404,26 @@ async function pull() {
   }
   applyData(remote.data); setSync({ sha: remote.sha, dirty: false, at: Date.now() }); setState("ok");
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncInfo().dirty) push(); });
-addEventListener("online", () => { if (syncInfo().dirty) push(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && A.mine && syncInfo().dirty) push(); });
+addEventListener("online", () => { if (A.mine && syncInfo().dirty) push(); });
+/* เปิดหลายแท็บ (แต่ละเล่มคนละแท็บ): แท็บอื่นบันทึกแล้ว ให้แท็บนี้ใช้ข้อมูลล่าสุดด้วย จะได้ไม่บันทึกทับกัน */
+addEventListener("storage", ev => {
+  if (ev.storageArea !== localStorage) return;
+  if (ev.key === LEDGER_KEY && ev.newValue && ev.newValue !== lastSavedJson) {
+    try { L = JSON.parse(ev.newValue); lastSavedJson = ev.newValue; UNDO.length = 0; REDO.length = 0; updateUndoBtns(); } catch (e) { return; }
+  } else if (ev.key === STORE_KEY && ev.newValue) {
+    S = loadSettings(); renderNav();
+  } else if (ev.key === SYNC_KEY) { if (A.mode) setState(A.state); return; }
+  else return;
+  clearTimeout(A.otherT);
+  A.otherT = setTimeout(function redraw() {   // วาดหน้าใหม่ (ไม่ขัดจังหวะถ้ากำลังพิมพ์อยู่ในช่อง)
+    const ae = document.activeElement;
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && document.visibilityState === "visible") { A.otherT = setTimeout(redraw, 1500); return; }
+    const cur = document.querySelector("nav button.active");
+    const v = cur && cur.dataset.view ? cur.dataset.view : "home", y = scrollY;
+    showView(v); scrollTo({ top: y });
+  }, 300);
+});
 
 /* ---- แถบสถานะในเมนู ---- */
 function setState(st, msg) {
