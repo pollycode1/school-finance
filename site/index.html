@@ -347,6 +347,16 @@ table.st.rp td.link{background:#eef5ee;padding:0 6px;text-align:right}
 .sc-key{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .sc-key input{flex:1;min-width:220px}
 .msg.err{background:#fdecea;color:var(--danger)}
+.sc-cam{position:fixed;inset:0;z-index:2100;background:#000;display:flex;flex-direction:column}
+.sc-cam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.sc-cam .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#111;color:#fff}
+.sc-cam .shot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#e9eef7;cursor:pointer;flex:none}
+.sc-cam .shot:active{transform:scale(.93);background:#fff}
+.sc-cam .btn{background:#2a2f3a;border-color:#444;color:#fff;min-width:120px;justify-content:center}
+.sc-cam .cnt{font-size:20px;opacity:.85}
+.sc-cam .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.sc-cam .flash.on{opacity:.8;transition:none}
+.sc-cam .last{width:56px;height:74px;border-radius:6px;object-fit:cover;border:2px solid #fff;flex:none}
 @media (max-width:600px){#view-scan .field{max-width:none!important;flex-basis:100%}.sc-thumb{width:110px;height:150px}}
 /* ===== มือถือ / แท็บเล็ต ===== */
 .book,.btn,nav button,.gbtn,.months button{touch-action:manipulation}
@@ -24793,7 +24803,55 @@ function scZoom(src) {
   const img = document.createElement("img"); img.src = src; z.appendChild(img);
   z.addEventListener("click", () => z.remove()); document.body.appendChild(z);
 }
-$("scCamBtn").addEventListener("click", () => $("scCam").click());
+/* กล้องในหน้าโปรแกรม: กดแล้วเปิดกล้องทันที (คอม/มือถือ) ถ่ายต่อกันได้หลายรูป; ถ้าเปิดกล้องไม่ได้ใช้กล้องของเครื่องแทน */
+async function scOpenCamera() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $("scCam").click(); return; }
+  let stream, facing = "environment";
+  const getStream = f => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: f }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+  try { stream = await getStream(facing); }
+  catch (e) {
+    if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) scMsg("scMsg", "ไม่ได้รับอนุญาตให้ใช้กล้อง กดรูปกล้อง/แม่กุญแจที่แถบที่อยู่เว็บเพื่ออนุญาต หรือใช้ปุ่มเลือกรูปจากเครื่อง", true);
+    else if (e && e.name === "NotFoundError") scMsg("scMsg", "ไม่พบกล้องในเครื่องนี้ ใช้ปุ่มเลือกรูปจากเครื่องแทน", true);
+    else $("scCam").click();
+    return;
+  }
+  const wrap = document.createElement("div"); wrap.className = "sc-cam";
+  const v = document.createElement("video"); v.autoplay = true; v.playsInline = true; v.muted = true; v.srcObject = stream;
+  const fl = document.createElement("div"); fl.className = "flash";
+  const bar = document.createElement("div"); bar.className = "bar";
+  const flip = document.createElement("button"); flip.className = "btn"; flip.textContent = "🔄 สลับกล้อง";
+  const mid = document.createElement("div"); mid.style.cssText = "display:flex;align-items:center;gap:14px";
+  const last = document.createElement("img"); last.className = "last"; last.hidden = true; last.alt = "";
+  const shot = document.createElement("button"); shot.className = "shot"; shot.title = "ถ่าย (Space)"; shot.setAttribute("aria-label", "ถ่ายรูป");
+  const cnt = document.createElement("span"); cnt.className = "cnt";
+  const done = document.createElement("button"); done.className = "btn"; done.textContent = "✓ เสร็จ";
+  mid.append(last, shot, cnt); bar.append(flip, mid, done); wrap.append(v, fl, bar); document.body.appendChild(wrap);
+  let taken = 0;
+  const upd = () => { cnt.textContent = taken ? "ถ่ายแล้ว " + taken + " รูป" : "เล็งให้เห็นทั้งหน้า แล้วกดถ่าย"; };
+  upd();
+  const close = () => { stream.getTracks().forEach(t => t.stop()); wrap.remove(); document.removeEventListener("keydown", onKey); scRenderThumbs(); scSteps(); };
+  const take = () => {
+    if (!v.videoWidth) return;
+    if (SC.imgs.length >= SC_MAX_IMG) { cnt.textContent = "ครบ " + SC_MAX_IMG + " รูปแล้ว"; return; }
+    const k = Math.min(1, SC_EDGE / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    const dataUrl = c.toDataURL("image/jpeg", 0.85);
+    SC.imgs.push({ name: "กล้อง", dataUrl, b64: dataUrl.split(",")[1] });
+    taken++; last.src = dataUrl; last.hidden = false; upd();
+    fl.classList.add("on"); setTimeout(() => fl.classList.remove("on"), 60);
+  };
+  const onKey = e => { if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); take(); } else if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  shot.addEventListener("click", take);
+  done.addEventListener("click", close);
+  flip.addEventListener("click", async () => {
+    facing = facing === "environment" ? "user" : "environment";
+    try { const ns = await getStream(facing); stream.getTracks().forEach(t => t.stop()); stream = ns; v.srcObject = ns; } catch (e) {}
+  });
+  navigator.mediaDevices.enumerateDevices().then(d => { if (d.filter(x => x.kind === "videoinput").length < 2) flip.style.visibility = "hidden"; }).catch(() => {});
+}
+$("scCamBtn").addEventListener("click", scOpenCamera);
 $("scFileBtn").addEventListener("click", () => $("scFile").click());
 $("scDrop").addEventListener("click", () => $("scFile").click());
 ["scCam", "scFile"].forEach(id => $(id).addEventListener("change", e => { scAddFiles(e.target.files); e.target.value = ""; }));
