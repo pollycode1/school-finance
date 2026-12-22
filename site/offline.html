@@ -24716,7 +24716,9 @@ function scRenderProv(keepKey) {
   if (!keepKey) $("scKey").value = aiKey(p);
   $("scKey").placeholder = c.ph;
   $("scKeyLabel").textContent = "คีย์ " + c.name;
-  $("scProvHint").innerHTML = c.hint;   // ข้อความคงที่ในโปรแกรม
+  $("scProvHint").innerHTML = c.hint.replace(/• คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น[^<]*/, scSynced()
+    ? "• 🔒 คีย์ถูกเก็บในฐานข้อมูลส่วนตัวบน GitHub ของคุณด้วย เข้าสู่ระบบจากเครื่องไหนก็ใช้ได้ทันที ไม่ต้องใส่ใหม่ (ไม่อยู่ในไฟล์สำรอง .json)"
+    : "• คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น (โหมดเก็บในเครื่อง) ถ้าเข้าสู่ระบบด้วย GitHub คีย์จะใช้ได้ทุกเครื่อง");   // ข้อความคงที่ในโปรแกรม
 }
 function scMsg(id, text, err) { const el = $(id); el.textContent = text; el.classList.toggle("err", !!err); el.classList.toggle("show", !!text); }
 function scBookName(t) { return t ? (t.registerName || t.type || t.title || "") : ""; }
@@ -24870,15 +24872,17 @@ document.addEventListener("paste", e => {
 
 /* ---- คีย์ / รุ่น ---- */
 $("scKeyShow").addEventListener("click", () => { const i = $("scKey"); i.type = i.type === "password" ? "text" : "password"; });
+const scSynced = () => typeof A !== "undefined" && A.mode === "github";
+function scKeySync() { if (scSynced() && typeof changed === "function") changed(); }
 $("scProv").addEventListener("change", e => { lsSet1(AI_PROV, e.target.value); scMsg("scKeyMsg", ""); scRenderProv(); scSteps(); });
 $("scKeySave").addEventListener("click", () => {
   const p = aiProv(), k = $("scKey").value.trim();
   if (p === "claude" && !/^sk-ant-/.test(k)) { scMsg("scKeyMsg", "คีย์ Claude ต้องขึ้นต้นด้วย sk-ant-", true); return; }
   if (p === "gemini" && (k.length < 20 || /\s/.test(k))) { scMsg("scKeyMsg", "คีย์ไม่ถูกต้อง คัดลอกมาให้ครบทั้งคีย์", true); return; }
-  lsSet1(PROV[p].keyLS, k); scRenderProv(true);
+  lsSet1(PROV[p].keyLS, k); scRenderProv(true); scKeySync();
   scMsg("scKeyMsg", "บันทึกคีย์ในเครื่องนี้แล้ว ✓ (กดทดสอบเพื่อเช็คว่าใช้ได้)"); scSteps();
 });
-$("scKeyDel").addEventListener("click", () => { lsSet1(PROV[aiProv()].keyLS, ""); $("scKey").value = ""; scMsg("scKeyMsg", "ลบคีย์ออกจากเครื่องนี้แล้ว"); scSteps(); });
+$("scKeyDel").addEventListener("click", () => { lsSet1(PROV[aiProv()].keyLS, ""); $("scKey").value = ""; scKeySync(); scMsg("scKeyMsg", "ลบคีย์ออกจากเครื่องนี้แล้ว"); scSteps(); });
 $("scModel").addEventListener("change", e => { lsSet1(PROV[aiProv()].modelLS, e.target.value); scSteps(); });
 $("scKeyTest").addEventListener("click", async () => {
   const p = aiProv(), k = $("scKey").value.trim() || aiKey();
@@ -25252,7 +25256,9 @@ async function ghRead(ref) {
 }
 const devName = () => { const u = navigator.userAgent; return /iPad/.test(u) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows" : "เครื่องอื่น"; };
 const nowTh = (d = new Date()) => d.getDate() + "/" + (d.getMonth() + 1) + "/" + (d.getFullYear() + 543) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-function snapshot() { return { app: "schoolFinance", version: 1, savedAt: new Date().toISOString(), device: devName(), settings: S, ledger: L }; }
+function aiShared() { const o = {}; ["gemini", "claude"].forEach(p => { const k = aiKey(p); if (k) o[p] = k; }); return o; }
+/* คีย์ AI ไปกับฐานข้อมูลส่วนตัวบน GitHub (ไม่อยู่ในไฟล์สำรอง .json/สำเนาในเครื่อง) เพื่อใช้ได้ทุกเครื่องที่เข้าสู่ระบบ */
+function snapshot() { return { app: "schoolFinance", version: 1, savedAt: new Date().toISOString(), device: devName(), settings: S, ledger: L, ai: aiShared() }; }
 async function ghWrite(message, sha) {
   return gh(repoPath() + "/contents/" + DATA_FILE, { method: "PUT", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message, content: utf8b64(JSON.stringify(snapshot(), null, 1)), sha: sha || undefined }) });
@@ -25263,6 +25269,9 @@ function applyData(data) {
   L = data.ledger || {}; lastSavedJson = JSON.stringify(L); UNDO.length = 0; REDO.length = 0;
   rawWriteLedger(lastSavedJson); updateUndoBtns();
   if (data.settings) { S = Object.assign(loadSettings(), data.settings); rawSaveSettings(); }
+  if (data.ai && typeof data.ai === "object") ["gemini", "claude"].forEach(p => { if (typeof data.ai[p] === "string" && data.ai[p]) lsSet1(PROV[p].keyLS, data.ai[p]); });
+  { const mineAi = aiShared(), theirs = (data.ai && typeof data.ai === "object") ? data.ai : {};   // เครื่องนี้มีคีย์ที่ฐานข้อมูลยังไม่มี: สำรองขึ้นไปให้
+    if (A.mode === "github" && Object.keys(mineAi).some(p => !theirs[p])) setTimeout(() => { if (typeof changed === "function") changed(); }, 1500); }
   renderNav();
   const cur = document.querySelector("nav button.active");
   showView(cur && cur.dataset.view ? cur.dataset.view : "home");
